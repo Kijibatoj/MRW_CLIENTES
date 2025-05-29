@@ -13,7 +13,7 @@ class _OnboardingSplashState extends State<OnboardingSplash> {
   void initState() {
     super.initState();
     Timer(const Duration(seconds: 2), () {
-      Navigator.of(context).pushReplacementNamed('/register');
+      Navigator.of(context).pushReplacementNamed('/splashScreen');
     });
   }
 
