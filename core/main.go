@@ -61,6 +61,25 @@ func main() {
 	r.POST("/api/auth/iniciar-sesion", authController.IniciarSesion)
 	r.POST("/api/auth/crear-usuario", authController.CrearUsuario)
 
+	// Envios routes
+	enviosController := controllers.NewEnviosController(db)
+	// Grupo protegido con AuthMiddleware
+	enviosGroup := r.Group("/api/envios")
+	{
+		enviosGroup.Use(controllers.AuthMiddleware())
+		enviosGroup.POST("/", enviosController.CrearEnvio)
+		enviosGroup.GET("/", enviosController.ListarEnvios)
+		enviosGroup.GET(":id", enviosController.ObtenerEnvio)
+	}
+	// Ruta pública para consultar estatus de envíos
+	r.GET("/api/envios/estatuses", enviosController.ListarEnviosEstatuses)
+
+	// Estados routes
+	estadosController := controllers.NewEstadosController(db)
+	r.GET("/api/estados", estadosController.ListarEstados)
+	r.GET("/api/municipios", estadosController.ListarMunicipios)
+	r.GET("/api/parroquias", estadosController.ListarParroquias)
+
 	// Start server
 	port := os.Getenv("SERVER_PORT")
 	if port == "" {
