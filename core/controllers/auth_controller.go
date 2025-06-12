@@ -1,0 +1,128 @@
+package controllers
+
+import (
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+	"mrwclientes_core/models"
+	"gorm.io/gorm"
+)
+
+type AuthController struct {
+	DB *gorm.DB
+}
+
+func NewAuthController(db *gorm.DB) *AuthController {
+	return &AuthController{DB: db}
+}
+
+func (ac *AuthController) Registrar(c *gin.Context) {
+	var usuario models.Usuario
+	if err := c.ShouldBindJSON(&usuario); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Hash de la contraseña
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(usuario.Contrasena), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo encriptar la contraseña"})
+		return
+	}
+	usuario.Contrasena = string(hashedPassword)
+
+	// Crear usuario
+	if err := ac.DB.Create(&usuario).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear el usuario"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"mensaje": "Usuario creado exitosamente"})
+}
+
+func (ac *AuthController) CrearUsuario(c *gin.Context) {
+	var usuario models.Usuario
+	if err := c.ShouldBindJSON(&usuario); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Verifica si el usuario ya existe
+	var usuarioExistente models.Usuario
+	if err := ac.DB.Where("correo = ?", usuario.Correo).First(&usuarioExistente).Error; err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "El usuario ya existe"})
+		return
+	}
+
+	// Hash de la contraseña
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(usuario.Contrasena), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo encriptar la contraseña"})
+		return
+	}
+	usuario.Contrasena = string(hashedPassword)
+
+	// Crear usuario
+	if err := ac.DB.Create(&usuario).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear el usuario"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"mensaje": "Usuario creado exitosamente"})
+}
+
+func (ac *AuthController) IniciarSesion(c *gin.Context) {
+	var datosLogin struct {
+		Correo    string `json:"correo"`
+		Contrasena string `json:"contrasena"`
+	}
+
+	if err := c.ShouldBindJSON(&datosLogin); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var usuario models.Usuario
+	err := ac.DB.Where("correo = ?", datosLogin.Correo).First(&usuario).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "El usuario no existe"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error en la base de datos"})
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(usuario.Contrasena), []byte(datosLogin.Contrasena)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Credenciales inválidas"})
+		return
+	}
+
+	// Generar token JWT
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"usuario_id": usuario.ID,
+		"correo":   usuario.Correo,
+		"exp":     time.Now().Add(time.Hour * 24).Unix(),
+	})
+
+	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"mensaje": "Inicio de sesión exitoso",
+		"token": tokenString,
+		"usuario": gin.H{
+			"id":    usuario.ID,
+			"correo": usuario.Correo,
+			"nombre": usuario.Nombre,
+			"rol":  usuario.Rol,
+		},
+	})
+} 

@@ -45,7 +45,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   String? _destinatarioAgencia;
   String? _destinatarioPoblacion;
   String? _destinatarioParroquia;
-  String? _destinatarioTipoCupon;
   final TextEditingController _destinatarioContenidoController =
       TextEditingController();
   final TextEditingController _destinatarioPesoController =
@@ -330,15 +329,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     ? Column(
                       children: [
                         _buildDropdownField(
-                          value: _destinatarioAgencia,
-                          hint: 'Agencia',
-                          items: ['--Seleccionar--'],
-                          onChanged:
-                              (value) =>
-                                  setState(() => _destinatarioAgencia = value),
-                        ),
-                        SizedBox(height: 10),
-                        _buildDropdownField(
                           value: _destinatarioEstado,
                           hint: 'Estado',
                           items: [
@@ -354,64 +344,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         ),
                         SizedBox(height: 10),
                         _buildDropdownField(
-                          value: _destinatarioPoblacion,
-                          hint: 'Población',
+                          value: _destinatarioAgencia,
+                          hint: 'Agencia',
                           items: ['--Seleccionar--'],
                           onChanged:
-                              (value) => setState(
-                                () => _destinatarioPoblacion = value,
-                              ),
+                              (value) =>
+                                  setState(() => _destinatarioAgencia = value),
                         ),
-                      ],
-                    )
-                    : Row(
-                      children: [
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioAgencia,
-                            hint: 'Agencia',
-                            items: ['--Seleccionar--'],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioAgencia = value,
-                                ),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioEstado,
-                            hint: 'Estado',
-                            items: [
-                              '--Seleccionar--',
-                              'Distrito Capital',
-                              'Carabobo',
-                              'Zulia',
-                              'Lara',
-                            ],
-                            onChanged:
-                                (value) =>
-                                    setState(() => _destinatarioEstado = value),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioPoblacion,
-                            hint: 'Población',
-                            items: ['--Seleccionar--'],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioPoblacion = value,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                SizedBox(height: 15),
-                isMobile
-                    ? Column(
-                      children: [
+                        SizedBox(height: 10),
                         _buildDropdownField(
                           value: _destinatarioMunicipio,
                           hint: 'Municipio',
@@ -438,9 +378,19 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                               ),
                         ),
                         SizedBox(height: 10),
+                        _buildDropdownField(
+                          value: _destinatarioPoblacion,
+                          hint: 'Población',
+                          items: ['--Seleccionar--'],
+                          onChanged:
+                              (value) => setState(
+                                () => _destinatarioPoblacion = value,
+                              ),
+                        ),
+                        SizedBox(height: 10),
                         _buildTextFormField(
-                          controller: _destinatarioContenidoController,
-                          label: 'Contenido*',
+                          controller: _destinatarioDireccionController,
+                          label: 'Dirección*',
                           validator:
                               (value) =>
                                   value!.isEmpty ? 'Campo requerido' : null,
@@ -449,6 +399,35 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     )
                     : Row(
                       children: [
+                        Expanded(
+                          child: _buildDropdownField(
+                            value: _destinatarioEstado,
+                            hint: 'Estado',
+                            items: [
+                              '--Seleccionar--',
+                              'Distrito Capital',
+                              'Carabobo',
+                              'Zulia',
+                              'Lara',
+                            ],
+                            onChanged:
+                                (value) =>
+                                    setState(() => _destinatarioEstado = value),
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: _buildDropdownField(
+                            value: _destinatarioAgencia,
+                            hint: 'Agencia',
+                            items: ['--Seleccionar--'],
+                            onChanged:
+                                (value) => setState(
+                                  () => _destinatarioAgencia = value,
+                                ),
+                          ),
+                        ),
+                        SizedBox(width: 10),
                         Expanded(
                           child: _buildDropdownField(
                             value: _destinatarioMunicipio,
@@ -480,9 +459,22 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         ),
                         SizedBox(width: 10),
                         Expanded(
+                          child: _buildDropdownField(
+                            value: _destinatarioPoblacion,
+                            hint: 'Población',
+                            items: ['--Seleccionar--'],
+                            onChanged:
+                                (value) => setState(
+                                  () => _destinatarioPoblacion = value,
+                                ),
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
                           child: _buildTextFormField(
-                            controller: _destinatarioContenidoController,
-                            label: 'Contenido*',
+                            controller: _destinatarioDireccionController,
+                            label: 'Dirección*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
@@ -491,30 +483,12 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       ],
                     ),
                 SizedBox(height: 15),
-                _buildDropdownField(
-                  value: _destinatarioTipoCupon,
-                  hint: 'Seleccionar tipo de cupón',
-                  items: ['--Seleccionar--', 'Tipo A'],
-                  onChanged:
-                      (value) => setState(() => _destinatarioTipoCupon = value),
-                ),
-                SizedBox(height: 15),
                 isMobile
                     ? Column(
                       children: [
                         _buildTextFormField(
-                          controller: _destinatarioPesoController,
-                          label: 'Peso (gs)*',
-                          keyboardType: TextInputType.number,
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                        SizedBox(height: 10),
-                        _buildTextFormField(
-                          controller: _destinatarioMedidaController,
-                          label: 'Medida (cms)*',
-                          keyboardType: TextInputType.number,
+                          controller: _destinatarioContenidoController,
+                          label: 'Contenido*',
                           validator:
                               (value) =>
                                   value!.isEmpty ? 'Campo requerido' : null,
@@ -525,20 +499,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       children: [
                         Expanded(
                           child: _buildTextFormField(
-                            controller: _destinatarioPesoController,
-                            label: 'Peso (gs)*',
-                            keyboardType: TextInputType.number,
-                            validator:
-                                (value) =>
-                                    value!.isEmpty ? 'Campo requerido' : null,
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildTextFormField(
-                            controller: _destinatarioMedidaController,
-                            label: 'Medida (cms)*',
-                            keyboardType: TextInputType.number,
+                            controller: _destinatarioContenidoController,
+                            label: 'Declaracion de Contenido*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
@@ -547,13 +509,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       ],
                     ),
                 SizedBox(height: 15),
-                _buildTextFormField(
-                  controller: _destinatarioNroCuponesController,
-                  label: 'Nro. Cupones*',
-                  keyboardType: TextInputType.number,
-                  validator:
-                      (value) => value!.isEmpty ? 'Campo requerido' : null,
-                ),
               ],
             );
           },

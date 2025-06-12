@@ -196,7 +196,7 @@ class _HomePageState extends State<HomePage>
                           ),
                           _HomeOptionCard(
                             icon: Icons.history,
-                            label: 'Mis Envios',
+                            label: 'Envios realizados',
                             color: mainRed,
                             textColor: mainBlue,
                             onTap: () {
@@ -204,11 +204,13 @@ class _HomePageState extends State<HomePage>
                             },
                           ),
                           _HomeOptionCard(
-                            icon: Icons.support_agent,
-                            label: 'Soporte',
+                            icon: Icons.history,
+                            label: 'Envios',
                             color: mainRed,
                             textColor: mainBlue,
-                            onTap: () {},
+                            onTap: () {
+                              Navigator.of(context).pushNamed('/misEnvios');
+                            },
                           ),
                         ],
                       ),

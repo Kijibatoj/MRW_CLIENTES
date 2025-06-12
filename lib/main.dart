@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mrw_app_clientes/Features/SplashScreen/SplashScreen.dart';
 import 'Features/Onboarding/onboarding_splash.dart';
 import 'Features/Onboarding/register_page.dart';
@@ -10,8 +11,19 @@ import 'core/utils/responsive_utils.dart';
 import 'Features/Onboarding/map_picker_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'Features/MisEnvios/mis_envios_page.dart';
+import 'Features/IdentityVerification/id_instructions_page.dart';
+import 'Features/IdentityVerification/id_capture_page.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load();
+
+  // Filtrar logs de flutter_map
+  debugPrint = (String? message, {int? wrapWidth}) {
+    if (message != null && message.contains('flutter_map')) return;
+    print(message);
+  };
+
   runApp(const MyApp());
 }
 
@@ -48,10 +60,7 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('es', ''),
-        Locale('en', ''),
-      ],
+      supportedLocales: const [Locale('es', ''), Locale('en', '')],
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
@@ -61,6 +70,8 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const OnboardingSplash(),
+        '/idInstructions': (context) => const IdInstructionsPage(),
+        '/idCapture': (context) => const IdCapturePage(),
         '/register': (context) => const RegisterPage(),
         '/home': (context) => const HomePage(),
         '/splashScreen': (context) => const SplashScreen(),

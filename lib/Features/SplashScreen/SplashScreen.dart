@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../core/utils/responsive_utils.dart';
+import 'onboarding_data.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -9,13 +11,36 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onNextPage() {
+    if (_currentPage < onboardingPages.length - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      if (kIsWeb) {
+        Navigator.of(context).pushReplacementNamed('/register');
+      } else {
+        Navigator.of(context).pushReplacementNamed('/idInstructions');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveUtils.isMobile(context);
     final padding = ResponsiveUtils.getResponsivePadding(context);
     final spacing = ResponsiveUtils.getResponsiveSpacing(context);
     final screenHeight = ResponsiveUtils.getScreenHeight(context);
-    final screenWidth = ResponsiveUtils.getScreenWidth(context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -26,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
             clipper: WaveClipper(),
             child: Container(
               height: screenHeight * (isMobile ? 0.4 : 0.45),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -35,164 +60,147 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
           ),
-
-          // Contenido principal
-          Padding(
-            padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: screenHeight * (isMobile ? 0.12 : 0.15)),
-                Center(
-                  child: Image.asset(
-                    'assets/mrw-logo-blanco.png',
-                    width: screenWidth * (isMobile ? 0.6 : 0.4),
-                    height: screenHeight * (isMobile ? 0.15 : 0.12),
-                    fit: BoxFit.contain,
-                  ),
-                ),
-
-                SizedBox(height: isMobile ? spacing * 4 : spacing * 5),
-                Text(
-                  'Controla y optimiza',
-                  style: TextStyle(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      22,
-                    ),
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF413D60),
-                    height: 1.2,
-                  ),
-                ),
-
-                Text(
-                  'tus envíos en un',
-                  style: TextStyle(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      22,
-                    ),
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF413D60),
-                    height: 1.2,
-                  ),
-                ),
-
-                Text(
-                  'solo lugar',
-                  style: TextStyle(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      22,
-                    ),
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF413D60),
-                    height: 1.2,
-                  ),
-                ),
-
-                SizedBox(height: spacing * 2),
-
-                _buildFeatureRow(
-                  Icons.merge,
-                  'Consolida múltiples envíos',
-                  isMobile,
-                  context,
-                ),
-                _buildFeatureRow(
-                  Icons.track_changes,
-                  'Tracking en tiempo real',
-                  isMobile,
-                  context,
-                ),
-                _buildFeatureRow(
-                  Icons.access_time,
-                  'Historial completo',
-                  isMobile,
-                  context,
-                ),
-                _buildFeatureRow(
-                  Icons.notifications,
-                  'Alertas automáticas',
-                  isMobile,
-                  context,
-                ),
-
-                Spacer(),
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom: isMobile ? spacing * 3 : spacing * 4,
-                  ),
-                  child: Center(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacementNamed('/register');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xFFE30B17),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          vertical: isMobile ? 14 : 18,
-                          horizontal: isMobile ? 28 : 36,
-                        ),
-                        elevation: 5,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Iniciar ahora',
-                            style: TextStyle(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                isMobile ? 16 : 20,
+          SafeArea(
+            child: Padding(
+              padding: padding,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: onboardingPages.length,
+                      onPageChanged:
+                          (index) => setState(() => _currentPage = index),
+                      itemBuilder: (context, index) {
+                        final data = onboardingPages[index];
+                        return AnimatedOpacity(
+                          opacity: _currentPage == index ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 400),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                height: screenHeight * (isMobile ? 0.08 : 0.12),
                               ),
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFE30B17,
+                                  ).withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(40),
+                                ),
+                                padding: const EdgeInsets.all(32),
+                                child: Icon(
+                                  data.icon,
+                                  size: isMobile ? 90 : 120,
+                                  color: const Color(0xFFE30B17),
+                                ),
+                              ),
+                              SizedBox(
+                                height: isMobile ? spacing * 3 : spacing * 4,
+                              ),
+                              Text(
+                                data.title,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        22,
+                                      ),
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF413D60),
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                data.description,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        16,
+                                      ),
+                                  color: Colors.grey[700],
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: isMobile ? 10 : 14),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: Colors.white,
-                            size: isMobile ? 24 : 28,
-                          ),
-                        ],
+                        );
+                      },
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      onboardingPages.length,
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        height: 8,
+                        width: _currentPage == index ? 24 : 8,
+                        decoration: BoxDecoration(
+                          color:
+                              _currentPage == index
+                                  ? const Color(0xFFE30B17)
+                                  : Colors.grey[300],
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureRow(
-    IconData icon,
-    String text,
-    bool isMobile,
-    BuildContext context,
-  ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: isMobile ? 8.0 : 10.0),
-      child: Row(
-        children: [
-          Icon(icon, color: Color(0xFFE30B17), size: isMobile ? 24 : 28),
-          SizedBox(width: isMobile ? 12 : 16),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                context,
-                isMobile ? 16 : 20,
+                  const SizedBox(height: 32),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: isMobile ? spacing * 3 : spacing * 4,
+                    ),
+                    child: Center(
+                      child: ElevatedButton(
+                        onPressed: _onNextPage,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE30B17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            vertical: isMobile ? 14 : 18,
+                            horizontal: isMobile ? 28 : 36,
+                          ),
+                          elevation: 5,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _currentPage == onboardingPages.length - 1
+                                  ? 'Comenzar'
+                                  : 'Siguiente',
+                              style: TextStyle(
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  isMobile ? 16 : 20,
+                                ),
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(width: isMobile ? 10 : 14),
+                            Icon(
+                              _currentPage == onboardingPages.length - 1
+                                  ? Icons.check
+                                  : Icons.arrow_forward,
+                              color: Colors.white,
+                              size: isMobile ? 24 : 28,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              color: Colors.grey[700],
             ),
           ),
         ],

@@ -22,7 +22,13 @@ class _OnboardingSplashState extends State<OnboardingSplash> {
     return Scaffold(
       backgroundColor: const Color(0xFF303054),
       body: Center(
-        child: Image.asset('assets/mrw-logo-blanco.png', width: 180),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset('assets/mrw-logo-blanco.png', width: 180),
+            const SizedBox(height: 40),
+          ],
+        ),
       ),
     );
   }
