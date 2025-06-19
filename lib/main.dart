@@ -13,6 +13,8 @@ import 'package:latlong2/latlong.dart';
 import 'Features/MisEnvios/mis_envios_page.dart';
 import 'Features/IdentityVerification/id_instructions_page.dart';
 import 'Features/IdentityVerification/id_capture_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'Features/Onboarding/login_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,11 +26,16 @@ void main() async {
     print(message);
   };
 
-  runApp(const MyApp());
+  // Verificar si el usuario ya se registró o inició sesión
+  final prefs = await SharedPreferences.getInstance();
+  final bool userRegistered = prefs.getBool('user_registered') ?? false;
+
+  runApp(MyApp(userRegistered: userRegistered));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool userRegistered;
+  const MyApp({super.key, required this.userRegistered});
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +76,10 @@ class MyApp extends StatelessWidget {
       },
       initialRoute: '/',
       routes: {
-        '/': (context) => const OnboardingSplash(),
+        '/':
+            (context) =>
+                userRegistered ? const LoginPage() : const OnboardingSplash(),
+        '/login': (context) => const LoginPage(),
         '/idInstructions': (context) => const IdInstructionsPage(),
         '/idCapture': (context) => const IdCapturePage(),
         '/register': (context) => const RegisterPage(),

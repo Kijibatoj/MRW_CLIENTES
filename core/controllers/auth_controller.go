@@ -114,7 +114,6 @@ func (ac *AuthController) IniciarSesion(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el token"})
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"mensaje": "Inicio de sesión exitoso",
 		"token": tokenString,

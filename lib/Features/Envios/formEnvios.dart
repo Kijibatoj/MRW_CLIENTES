@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -54,10 +57,19 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   final TextEditingController _destinatarioNroCuponesController =
       TextEditingController();
 
+  // Listas dinámicas para estados, municipios y parroquias
+  List<String> _estados = [];
+  List<String> _municipios = [];
+  List<String> _parroquias = [];
+  String? _selectedEstado;
+  String? _selectedMunicipio;
+  String? _selectedParroquia;
+
   @override
   void initState() {
     super.initState();
     _cargarDatosRemitente();
+    _fetchEstados();
   }
 
   Future<void> _cargarDatosRemitente() async {
@@ -71,6 +83,39 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     });
   }
 
+  Future<void> _fetchEstados() async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final response = await http.get(Uri.parse('$apiUrl/estados'));
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      setState(() {
+        _estados = data.map<String>((e) => e['Nombre'].toString()).toList();
+      });
+    }
+  }
+
+  Future<void> _fetchMunicipios(String estado) async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final response = await http.get(Uri.parse('$apiUrl/municipios'));
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      setState(() {
+        _municipios = data.map<String>((e) => e['Nombre'].toString()).toList();
+      });
+    }
+  }
+
+  Future<void> _fetchParroquias(String municipio) async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final response = await http.get(Uri.parse('$apiUrl/parroquias'));
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      setState(() {
+        _parroquias = data.map<String>((e) => e['Nombre'].toString()).toList();
+      });
+    }
+  }
+
   @override
   void dispose() {
     _destinatarioDocController.dispose();
@@ -79,7 +124,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     _destinatarioTelefonoController.dispose();
     _destinatarioEmailController.dispose();
     _destinatarioDireccionController.dispose();
-    // NUEVOS CONTROLADORES
     _destinatarioContenidoController.dispose();
     _destinatarioPesoController.dispose();
     _destinatarioMedidaController.dispose();
@@ -95,9 +139,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         backgroundColor: const Color(0xFF413D60),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      backgroundColor: Colors.white, // Fondo blanco para toda la pantalla
+      backgroundColor: Colors.white,
       body: Container(
-        color: Colors.white, // Asegura fondo blanco en todo el body
+        color: Colors.white,
         child: Theme(
           data: ThemeData(
             colorScheme: ColorScheme.light(primary: const Color(0xFF413D60)),
@@ -328,65 +372,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 isMobile
                     ? Column(
                       children: [
-                        _buildDropdownField(
-                          value: _destinatarioEstado,
-                          hint: 'Estado',
-                          items: [
-                            '--Seleccionar--',
-                            'Distrito Capital',
-                            'Carabobo',
-                            'Zulia',
-                            'Lara',
-                          ],
-                          onChanged:
-                              (value) =>
-                                  setState(() => _destinatarioEstado = value),
-                        ),
-                        SizedBox(height: 10),
-                        _buildDropdownField(
-                          value: _destinatarioAgencia,
-                          hint: 'Agencia',
-                          items: ['--Seleccionar--'],
-                          onChanged:
-                              (value) =>
-                                  setState(() => _destinatarioAgencia = value),
-                        ),
-                        SizedBox(height: 10),
-                        _buildDropdownField(
-                          value: _destinatarioMunicipio,
-                          hint: 'Municipio',
-                          items: [
-                            '--Seleccionar--',
-                            'Libertador',
-                            'Guacara',
-                            'Maracaibo',
-                            'Iribarren',
-                          ],
-                          onChanged:
-                              (value) => setState(
-                                () => _destinatarioMunicipio = value,
-                              ),
-                        ),
-                        SizedBox(height: 10),
-                        _buildDropdownField(
-                          value: _destinatarioParroquia,
-                          hint: 'Parroquia',
-                          items: ['--Seleccionar--'],
-                          onChanged:
-                              (value) => setState(
-                                () => _destinatarioParroquia = value,
-                              ),
-                        ),
-                        SizedBox(height: 10),
-                        _buildDropdownField(
-                          value: _destinatarioPoblacion,
-                          hint: 'Población',
-                          items: ['--Seleccionar--'],
-                          onChanged:
-                              (value) => setState(
-                                () => _destinatarioPoblacion = value,
-                              ),
-                        ),
+                        _buildLocationSelectors(),
                         SizedBox(height: 10),
                         _buildTextFormField(
                           controller: _destinatarioDireccionController,
@@ -399,76 +385,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     )
                     : Row(
                       children: [
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioEstado,
-                            hint: 'Estado',
-                            items: [
-                              '--Seleccionar--',
-                              'Distrito Capital',
-                              'Carabobo',
-                              'Zulia',
-                              'Lara',
-                            ],
-                            onChanged:
-                                (value) =>
-                                    setState(() => _destinatarioEstado = value),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioAgencia,
-                            hint: 'Agencia',
-                            items: ['--Seleccionar--'],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioAgencia = value,
-                                ),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioMunicipio,
-                            hint: 'Municipio',
-                            items: [
-                              '--Seleccionar--',
-                              'Libertador',
-                              'Guacara',
-                              'Maracaibo',
-                              'Iribarren',
-                            ],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioMunicipio = value,
-                                ),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioParroquia,
-                            hint: 'Parroquia',
-                            items: ['--Seleccionar--'],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioParroquia = value,
-                                ),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildDropdownField(
-                            value: _destinatarioPoblacion,
-                            hint: 'Población',
-                            items: ['--Seleccionar--'],
-                            onChanged:
-                                (value) => setState(
-                                  () => _destinatarioPoblacion = value,
-                                ),
-                          ),
-                        ),
+                        Expanded(child: _buildLocationSelectors()),
                         SizedBox(width: 10),
                         Expanded(
                           flex: 2,
@@ -531,6 +448,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
           _buildResumenItem('Documento:', _remitenteDoc),
           _buildResumenItem('Ciudad:', _remitenteCiudad),
           _buildResumenItem('Teléfono:', _remitenteTelefono),
+          _buildResumenItem('Email:', _remitenteEmail),
 
           SizedBox(height: 20),
           Divider(height: 1, color: Colors.grey[400]),
@@ -541,23 +459,38 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 10),
-          _buildResumenItem(
-            'Nombre:',
-            '${_destinatarioNombreController.text} ${_destinatarioApellidoController.text}',
-          ),
+          _buildResumenItem('Nombre:', _destinatarioNombreController.text),
           _buildResumenItem(
             'Documento:',
-            '${_destinatarioTipoDoc}-${_destinatarioDocController.text}',
+            '${_destinatarioTipoDoc ?? ''}-${_destinatarioDocController.text}',
           ),
           _buildResumenItem(
             'Ubicación:',
-            '${_destinatarioEstado}, ${_destinatarioMunicipio}, ${_destinatarioCiudad}',
+            [
+              _selectedEstado,
+              _selectedMunicipio,
+              _selectedParroquia,
+            ].where((e) => e != null).join(', '),
           ),
           _buildResumenItem(
             'Dirección:',
             _destinatarioDireccionController.text,
           ),
           _buildResumenItem('Teléfono:', _destinatarioTelefonoController.text),
+          _buildResumenItem('Email:', _destinatarioEmailController.text),
+          _buildResumenItem(
+            'Tipo de Entrega:',
+            _tipoEntrega == 0
+                ? 'Entrega en Agencia'
+                : _tipoEntrega == 1
+                ? 'Entrega en Domicilio'
+                : 'Entrega en Agencia Plataforma',
+          ),
+          _buildResumenItem(
+            'Contenido:',
+            _destinatarioContenidoController.text,
+          ),
+          if (_resguardo == true) _buildResumenItem('Resguardo:', 'Sí'),
         ],
       ),
     );
@@ -624,6 +557,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
+      isExpanded: true,
+      menuMaxHeight: MediaQuery.of(context).size.height * 0.5,
       decoration: InputDecoration(
         labelText: hint,
         border: const OutlineInputBorder(
@@ -645,7 +580,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       style: const TextStyle(color: Color(0xFF413D60)),
       items:
           items.map((String value) {
-            return DropdownMenuItem<String>(value: value, child: Text(value));
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(
+                value,
+                overflow: TextOverflow.visible,
+                softWrap: true,
+              ),
+            );
           }).toList(),
       onChanged: onChanged,
       validator: (value) => value == null ? 'Campo requerido' : null,
@@ -730,6 +672,179 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     );
   }
 
+  Widget _buildLocationSelectors() {
+    return Column(
+      children: [
+        InkWell(
+          onTap: () => _showLocationSelector('estado'),
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+            decoration: BoxDecoration(
+              border: Border.all(color: Color(0xFF413D60)),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _selectedEstado ?? 'Seleccionar Estado*',
+                  style: TextStyle(
+                    color:
+                        _selectedEstado != null
+                            ? Color(0xFF413D60)
+                            : Colors.grey[700],
+                    fontSize: 16,
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                  color: Color(0xFF413D60),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 15),
+        if (_selectedEstado != null)
+          InkWell(
+            onTap: () => _showLocationSelector('municipio'),
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+              decoration: BoxDecoration(
+                border: Border.all(color: Color(0xFF413D60)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _selectedMunicipio ?? 'Seleccionar Municipio*',
+                    style: TextStyle(
+                      color:
+                          _selectedMunicipio != null
+                              ? Color(0xFF413D60)
+                              : Colors.grey[700],
+                      fontSize: 16,
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: Color(0xFF413D60),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_selectedMunicipio != null) ...[
+          SizedBox(height: 15),
+          InkWell(
+            onTap: () => _showLocationSelector('parroquia'),
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+              decoration: BoxDecoration(
+                border: Border.all(color: Color(0xFF413D60)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _selectedParroquia ?? 'Seleccionar Parroquia*',
+                    style: TextStyle(
+                      color:
+                          _selectedParroquia != null
+                              ? Color(0xFF413D60)
+                              : Colors.grey[700],
+                      fontSize: 16,
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: Color(0xFF413D60),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _showLocationSelector(String type) {
+    List<String> items = [];
+    String title = '';
+
+    switch (type) {
+      case 'estado':
+        items = _estados;
+        title = 'Seleccionar Estado';
+        break;
+      case 'municipio':
+        items = _municipios;
+        title = 'Seleccionar Municipio';
+        break;
+      case 'parroquia':
+        items = _parroquias;
+        title = 'Seleccionar Parroquia';
+        break;
+    }
+
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder:
+            (context, animation, secondaryAnimation) => LocationSelectorScreen(
+              title: title,
+              items: items,
+              selectedValue:
+                  type == 'estado'
+                      ? _selectedEstado
+                      : type == 'municipio'
+                      ? _selectedMunicipio
+                      : _selectedParroquia,
+              onSelect: (value) {
+                setState(() {
+                  switch (type) {
+                    case 'estado':
+                      _selectedEstado = value;
+                      _selectedMunicipio = null;
+                      _selectedParroquia = null;
+                      _municipios = [];
+                      _parroquias = [];
+                      if (value != null) _fetchMunicipios(value);
+                      break;
+                    case 'municipio':
+                      _selectedMunicipio = value;
+                      _selectedParroquia = null;
+                      _parroquias = [];
+                      if (value != null) _fetchParroquias(value);
+                      break;
+                    case 'parroquia':
+                      _selectedParroquia = value;
+                      break;
+                  }
+                });
+                Navigator.pop(context);
+              },
+            ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
+          var offsetAnimation = animation.drive(tween);
+          return SlideTransition(position: offsetAnimation, child: child);
+        },
+      ),
+    );
+  }
+
   void _mostrarConfirmacion(BuildContext context) {
     showDialog(
       context: context,
@@ -787,6 +902,167 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     await prefs.setString(
       'destinatario_direccion',
       _destinatarioDireccionController.text,
+    );
+  }
+}
+
+class LocationSelectorScreen extends StatefulWidget {
+  final String title;
+  final List<String> items;
+  final String? selectedValue;
+  final Function(String) onSelect;
+
+  const LocationSelectorScreen({
+    Key? key,
+    required this.title,
+    required this.items,
+    required this.selectedValue,
+    required this.onSelect,
+  }) : super(key: key);
+
+  @override
+  State<LocationSelectorScreen> createState() => _LocationSelectorScreenState();
+}
+
+class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
+  late List<String> filteredItems;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    filteredItems = List.from(widget.items);
+  }
+
+  void _filterItems(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        filteredItems = List.from(widget.items);
+      } else {
+        filteredItems =
+            widget.items
+                .where(
+                  (item) => item.toLowerCase().contains(query.toLowerCase()),
+                )
+                .toList();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF413D60),
+      appBar: AppBar(
+        title: Text(widget.title, style: TextStyle(color: Colors.white)),
+        backgroundColor: const Color(0xFF413D60),
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context);
+          },
+        ),
+      ),
+      resizeToAvoidBottomInset: false,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _filterItems,
+                style: TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'Buscar...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  prefixIcon: Icon(Icons.search, color: Colors.white),
+                  filled: true,
+                  fillColor: Colors.white.withOpacity(0.1),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: Colors.white24),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: NotificationListener<OverscrollIndicatorNotification>(
+                onNotification: (overscroll) {
+                  overscroll.disallowIndicator();
+                  return true;
+                },
+                child: ListView.builder(
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.only(
+                    bottom: 16,
+                    left: 16,
+                    right: 16,
+                  ),
+                  itemCount: filteredItems.length,
+                  itemBuilder: (context, index) {
+                    final item = filteredItems[index];
+                    final isSelected = widget.selectedValue == item;
+
+                    return Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: isSelected ? Colors.white : Colors.white24,
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: ListTile(
+                        title: Text(
+                          item,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                          ),
+                        ),
+                        leading: Icon(
+                          isSelected
+                              ? Icons.check_circle
+                              : Icons.circle_outlined,
+                          color: Colors.white,
+                        ),
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          widget.onSelect(item);
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'package:debounce_throttle/debounce_throttle.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
-import 'dart:ui'; // <-- Asegura este import para Path de Flutter
+import 'dart:ui';
 import '../../core/utils/responsive_utils.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -19,7 +19,8 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final _formKey = GlobalKey<FormState>();
+  final _formKeyStep1 = GlobalKey<FormState>();
+  final _formKeyStep2 = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _lastnameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -40,6 +41,10 @@ class _RegisterPageState extends State<RegisterPage> {
   List<dynamic> _addressSuggestions = [];
   LatLng? _selectedLocation;
   bool _initializedFromArgs = false;
+  int _currentStep = 0;
+  bool _loading = false;
+  String? _error;
+  late final PageController _pageController;
 
   @override
   void didChangeDependencies() {
@@ -48,12 +53,7 @@ class _RegisterPageState extends State<RegisterPage> {
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       if (args != null) {
-        // if ((args['nombre'] ?? '').isNotEmpty) {
-        //   _nameController.text = args['nombre'] ?? '';
-        // }
-        // if ((args['cedula'] ?? '').isNotEmpty) {
-        //   _documentController.text = args['cedula'] ?? '';
-        // }
+        // ...
       }
       _initializedFromArgs = true;
     }
@@ -62,6 +62,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController();
     _addressController.addListener(() {
       _addressDebouncer.value = _addressController.text;
     });
@@ -72,6 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   void dispose() {
+    _pageController.dispose();
     _addressDebouncer.cancel();
     _nameController.dispose();
     _emailController.dispose();
@@ -155,388 +157,273 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  Future<void> _registerUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('user_registered', true);
+    await prefs.setString('user_name', _nameController.text);
+    await prefs.setString('documento', _documentController.text);
+    await prefs.setString('telefono', _phoneController.text);
+    await prefs.setString('user_email', _emailController.text);
+    await prefs.setString('direccion', _addressController.text);
+  }
+
+  void _nextStep() {
+    if (_formKeyStep1.currentState!.validate()) {
+      setState(() => _currentStep = 1);
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.ease,
+      );
+    }
+  }
+
+  void _prevStep() {
+    setState(() => _currentStep = 0);
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.ease,
+    );
+  }
+
+  void _goToLogin() {
+    Navigator.of(context).pop();
+  }
+
+  void _submitRegister(BuildContext context, RegisterState state) {
+    if (_formKeyStep2.currentState!.validate()) {
+      final data = {
+        "nombre": _nameController.text,
+        "apellido": _lastnameController.text,
+        "correo": _emailController.text,
+        "contrasena": _passwordController.text,
+        "telefono": _phoneController.text,
+        "direccion": _addressController.text,
+        "fechaNacimiento": _birthdateController.text,
+        "genero": _genderController.text,
+        "documento": _documentController.text,
+        "tipoDocumento": _docTypeController.text,
+        "rol": "usuario",
+      };
+      context.read<RegisterCubit>().registerUser(data);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final Color mainColor = const Color(0xFF413d60);
-    final padding = ResponsiveUtils.getResponsivePadding(context);
+    final accentColor = Colors.red;
     final spacing = ResponsiveUtils.getResponsiveSpacing(context);
     final isMobile = ResponsiveUtils.isMobile(context);
 
-    return BlocProvider(
-      create: (_) => RegisterCubit(),
-      child: BlocConsumer<RegisterCubit, RegisterState>(
-        listener: (context, state) {
-          if (state is RegisterSuccess) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Usuario creado exitosamente')),
-            );
-            Navigator.of(
-              context,
-              rootNavigator: true,
-            ).pushReplacementNamed('/home');
-          } else if (state is RegisterError) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-          }
-        },
-        builder: (context, state) {
-          return Scaffold(
-            backgroundColor: Colors.white,
-            resizeToAvoidBottomInset: false,
-            body: Stack(
+    return BlocConsumer<RegisterCubit, RegisterState>(
+      listener: (context, state) {
+        if (state is RegisterSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Usuario creado exitosamente')),
+          );
+          _registerUser();
+          Navigator.of(
+            context,
+            rootNavigator: true,
+          ).pushReplacementNamed('/home');
+        } else if (state is RegisterError) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.message)));
+        }
+      },
+      builder: (context, state) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: GestureDetector(
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Stack(
               children: [
-                ClipPath(
-                  clipper: WaveClipper(),
+                // Círculo superior izquierdo (azul)
+                Positioned(
+                  top: -80,
+                  left: -80,
                   child: Container(
-                    height: MediaQuery.of(context).size.height * 0.4,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFF413D60), Color(0xFF534E7D)],
-                      ),
-                    ),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Image.asset(
-                          'assets/mrw-logo-blanco.png',
-                          width: isMobile ? 260 : 220,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
+                    width: 200,
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: mainColor,
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),
+                // Círculo superior central (azul más pequeño)
+                Positioned(
+                  top: -40,
+                  left: 80,
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: mainColor.withOpacity(0.8),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo superior derecho (rojo)
+                Positioned(
+                  top: -60,
+                  right: -60,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: accentColor.withOpacity(0.9),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo inferior derecho (rojo)
+                Positioned(
+                  bottom: -60,
+                  right: -60,
+                  child: Container(
+                    width: 160,
+                    height: 160,
+                    decoration: BoxDecoration(
+                      color: accentColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo inferior central (azul más pequeño)
+                Positioned(
+                  bottom: -30,
+                  right: 80,
+                  child: Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: mainColor.withOpacity(0.7),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo inferior izquierdo (azul)
+                Positioned(
+                  bottom: -50,
+                  left: -40,
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      color: mainColor.withOpacity(0.85),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo lateral izquierdo (rojo pequeño)
+                Positioned(
+                  top: 180,
+                  left: -30,
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: accentColor.withOpacity(0.7),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Círculo lateral derecho (azul pequeño)
+                Positioned(
+                  top: 220,
+                  right: -25,
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: mainColor.withOpacity(0.6),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                // Contenido principal
                 SafeArea(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      left: padding.left,
-                      right: padding.right,
-                      top: MediaQuery.of(context).size.height * 0.32,
-                      bottom:
-                          padding.bottom +
-                          MediaQuery.of(context).viewInsets.bottom,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0,
+                      vertical: 16.0,
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Crear una cuenta',
-                          style: Theme.of(context).textTheme.displayMedium
-                              ?.copyWith(color: const Color(0xFF413D60)),
+                        // Botón de retroceso solo en el segundo paso
+                        if (_currentStep == 1)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back,
+                                color: Colors.red,
+                              ),
+                              onPressed: _prevStep,
+                              tooltip: 'Atrás',
+                            ),
+                          ),
+                        Center(
+                          child: Image.asset(
+                            'assets/MRWLOGO.png',
+                            width: 150,
+                            height: 150,
+                            fit: BoxFit.contain,
+                          ),
                         ),
-                        SizedBox(height: spacing * 2),
-                        Form(
-                          key: _formKey,
-                          child: Column(
+                        const SizedBox(height: 10),
+                        Center(
+                          child: Text(
+                            'Registro',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: mainColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.6,
+                          child: PageView(
+                            controller: _pageController,
+                            physics: const NeverScrollableScrollPhysics(),
                             children: [
-                              _buildTextFormField(
-                                controller: _nameController,
-                                label: 'Nombre',
-                                icon: Icons.person,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu nombre'
-                                            : null,
+                              _buildStep1Form(
+                                mainColor,
+                                accentColor,
+                                spacing,
+                                isMobile,
                               ),
-                              SizedBox(height: spacing),
-                              _buildTextFormField(
-                                controller: _lastnameController,
-                                label: 'Apellido',
-                                icon: Icons.person_outline,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu apellido'
-                                            : null,
+                              _buildStep2Form(
+                                mainColor,
+                                accentColor,
+                                spacing,
+                                isMobile,
+                                state,
                               ),
-                              SizedBox(height: spacing),
-                              if (kIsWeb) ...[
-                                _buildTextFormField(
-                                  controller: _documentController,
-                                  label: 'Cédula',
-                                  icon: Icons.badge,
-                                  keyboardType: TextInputType.number,
-                                  fillColor: Colors.white,
-                                  borderColor: Colors.red,
-                                  validator:
-                                      (value) =>
-                                          value == null || value.isEmpty
-                                              ? 'Ingresa tu cédula'
-                                              : null,
-                                ),
-                                SizedBox(height: spacing),
-                              ],
-                              _buildTextFormField(
-                                controller: _phoneController,
-                                label: 'Teléfono',
-                                icon: Icons.phone,
-                                keyboardType: TextInputType.phone,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu teléfono'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing),
-                              _buildTextFormField(
-                                controller: _emailController,
-                                label: 'Correo electrónico',
-                                icon: Icons.email,
-                                keyboardType: TextInputType.emailAddress,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu correo'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing),
-                              _buildTextFormField(
-                                controller: _passwordController,
-                                label: 'Contraseña',
-                                icon: Icons.lock,
-                                obscureText: _obscurePassword,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    color: Colors.red,
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              TextButton(
+                                onPressed: _goToLogin,
+                                child: Text(
+                                  'Iniciar Sesión',
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  onPressed:
-                                      () => setState(
-                                        () =>
-                                            _obscurePassword =
-                                                !_obscurePassword,
-                                      ),
-                                ),
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu contraseña'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing),
-                              _buildTextFormField(
-                                controller: _addressController,
-                                label: 'Dirección',
-                                icon: Icons.location_on,
-                                maxLines: 2,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Ingresa tu dirección'
-                                            : null,
-                                suffixIcon: IconButton(
-                                  icon: const Icon(
-                                    Icons.map,
-                                    color: Colors.red,
-                                  ),
-                                  onPressed: _openMapPicker,
                                 ),
                               ),
-                              if (_addressSuggestions.isNotEmpty)
-                                Container(
-                                  margin: const EdgeInsets.only(top: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    border: Border.all(color: Colors.red),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: ListView.builder(
-                                    shrinkWrap: true,
-                                    itemCount: _addressSuggestions.length,
-                                    itemBuilder: (context, index) {
-                                      final item = _addressSuggestions[index];
-                                      return ListTile(
-                                        title: Text(
-                                          item['display_name'],
-                                          style: const TextStyle(
-                                            color: Color(0xFF413D60),
-                                          ),
-                                        ),
-                                        onTap: () {
-                                          setState(() {
-                                            _addressController.text =
-                                                item['display_name'];
-                                            _addressSuggestions = [];
-                                          });
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ),
-                              SizedBox(height: spacing),
-                              _buildTextFormField(
-                                controller: _birthdateController,
-                                label: 'Fecha de nacimiento',
-                                icon: Icons.cake,
-                                readOnly: true,
-                                fillColor: Colors.white,
-                                borderColor: Colors.red,
-                                onTap: () async {
-                                  final picked = await showDatePicker(
-                                    context: context,
-                                    initialDate: DateTime(2000, 1, 1),
-                                    firstDate: DateTime(1900),
-                                    lastDate: DateTime.now(),
-                                  );
-                                  if (picked != null) {
-                                    setState(() {
-                                      _selectedBirthdate = picked;
-                                      _birthdateController.text =
-                                          "${picked.toLocal()}".split(' ')[0];
-                                    });
-                                  }
-                                },
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Selecciona tu fecha de nacimiento'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing),
-                              DropdownButtonFormField<String>(
-                                value:
-                                    _genderController.text.isNotEmpty
-                                        ? _genderController.text
-                                        : null,
-                                items: [
-                                  DropdownMenuItem(
-                                    value: 'M',
-                                    child: Text('Masculino'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'F',
-                                    child: Text('Femenino'),
-                                  ),
-                                ],
-                                onChanged:
-                                    (val) => setState(
-                                      () => _genderController.text = val ?? '',
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: 'Género',
-                                  prefixIcon: Icon(Icons.wc, color: Colors.red),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Selecciona tu género'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing),
-                              DropdownButtonFormField<String>(
-                                value:
-                                    _docTypeController.text.isNotEmpty
-                                        ? _docTypeController.text
-                                        : 'V',
-                                items: [
-                                  DropdownMenuItem(
-                                    value: 'V',
-                                    child: Text('V'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'E',
-                                    child: Text('E'),
-                                  ),
-                                ],
-                                onChanged:
-                                    (val) => setState(
-                                      () =>
-                                          _docTypeController.text = val ?? 'V',
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: 'Tipo de documento',
-                                  prefixIcon: Icon(
-                                    Icons.credit_card,
-                                    color: Colors.red,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                validator:
-                                    (value) =>
-                                        value == null || value.isEmpty
-                                            ? 'Selecciona el tipo de documento'
-                                            : null,
-                              ),
-                              SizedBox(height: spacing * 2),
-                              SizedBox(
-                                width: double.infinity,
-                                height: isMobile ? 44 : 48,
-                                child:
-                                    state is RegisterLoading
-                                        ? Center(
-                                          child: CircularProgressIndicator(),
-                                        )
-                                        : ElevatedButton(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: mainColor,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                          ),
-                                          onPressed: () {
-                                            if (_formKey.currentState!
-                                                .validate()) {
-                                              final data = {
-                                                "nombre": _nameController.text,
-                                                "apellido":
-                                                    _lastnameController.text,
-                                                "correo": _emailController.text,
-                                                "contrasena":
-                                                    _passwordController.text,
-                                                "telefono":
-                                                    _phoneController.text,
-                                                "direccion":
-                                                    _addressController.text,
-                                                "fechaNacimiento":
-                                                    _birthdateController.text,
-                                                "genero":
-                                                    _genderController.text,
-                                                "documento":
-                                                    _documentController.text,
-                                                "tipoDocumento":
-                                                    _docTypeController.text,
-                                                "rol": "usuario",
-                                              };
-                                              context
-                                                  .read<RegisterCubit>()
-                                                  .registerUser(data);
-                                            }
-                                          },
-                                          child: Text(
-                                            'Registrarse',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: isMobile ? 16 : 18,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                              ),
-                              SizedBox(height: spacing * 2),
                             ],
                           ),
                         ),
@@ -546,8 +433,321 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStep1Form(
+    Color mainColor,
+    Color accentColor,
+    double spacing,
+    bool isMobile,
+  ) {
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Form(
+          key: _formKeyStep1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildTextFormField(
+                controller: _nameController,
+                label: 'Nombre',
+                icon: Icons.person,
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _lastnameController,
+                label: 'Apellido',
+                icon: Icons.person_outline,
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _phoneController,
+                label: 'Teléfono',
+                icon: Icons.phone,
+                keyboardType: TextInputType.phone,
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu teléfono' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _birthdateController,
+                label: 'Fecha de nacimiento',
+                icon: Icons.calendar_today,
+                readOnly: true,
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime(2000, 1, 1),
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime.now(),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _selectedBirthdate = picked;
+                      _birthdateController.text =
+                          "${picked.toLocal()}".split(' ')[0];
+                    });
+                  }
+                },
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true
+                            ? 'Selecciona tu fecha de nacimiento'
+                            : null,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value:
+                    _genderController.text.isNotEmpty
+                        ? _genderController.text
+                        : null,
+                decoration: InputDecoration(
+                  labelText: 'Género',
+                  prefixIcon: Icon(Icons.wc, color: accentColor),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: accentColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: accentColor),
+                  ),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'M', child: Text('Masculino')),
+                  DropdownMenuItem(value: 'F', child: Text('Femenino')),
+                ],
+                onChanged:
+                    (val) => setState(() => _genderController.text = val ?? ''),
+                validator:
+                    (value) => value == null ? 'Selecciona tu género' : null,
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: _nextStep,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: mainColor,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'Siguiente',
+                  style: TextStyle(fontSize: 16, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStep2Form(
+    Color mainColor,
+    Color accentColor,
+    double spacing,
+    bool isMobile,
+    RegisterState state,
+  ) {
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Form(
+          key: _formKeyStep2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    flex: 4,
+                    child: DropdownButtonFormField<String>(
+                      value: _docTypeController.text,
+                      decoration: InputDecoration(
+                        labelText: 'Tipo',
+                        prefixIcon: Icon(Icons.badge, color: accentColor),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: accentColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: accentColor),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 0,
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'V', child: Text('V')),
+                        DropdownMenuItem(value: 'E', child: Text('E')),
+                      ],
+                      onChanged:
+                          (val) => setState(
+                            () => _docTypeController.text = val ?? 'V',
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 5,
+                    child: _buildTextFormField(
+                      controller: _documentController,
+                      label: 'Cédula',
+                      icon: Icons.credit_card,
+                      keyboardType: TextInputType.number,
+                      validator:
+                          (value) =>
+                              value?.isEmpty ?? true
+                                  ? 'Ingresa tu cédula'
+                                  : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _emailController,
+                label: 'Correo electrónico',
+                icon: Icons.email,
+                keyboardType: TextInputType.emailAddress,
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu correo' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _passwordController,
+                label: 'Contraseña',
+                icon: Icons.lock,
+                obscureText: _obscurePassword,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    color: accentColor,
+                  ),
+                  onPressed:
+                      () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                ),
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu contraseña' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
+                controller: _addressController,
+                label: 'Dirección',
+                icon: Icons.location_on,
+                maxLines: 2,
+                validator:
+                    (value) =>
+                        value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
+                suffixIcon: IconButton(
+                  icon: Icon(Icons.map, color: accentColor),
+                  onPressed: _openMapPicker,
+                ),
+              ),
+              if (_addressSuggestions.isNotEmpty)
+                Container(
+                  constraints: BoxConstraints(maxHeight: 200),
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: accentColor),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: _addressSuggestions.length,
+                    itemBuilder: (context, index) {
+                      final item = _addressSuggestions[index];
+                      return ListTile(
+                        title: Text(
+                          item['display_name'],
+                          style: TextStyle(color: mainColor),
+                        ),
+                        onTap: () {
+                          setState(() {
+                            _addressController.text = item['display_name'];
+                            _addressSuggestions = [];
+                          });
+                        },
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed:
+                    state is RegisterLoading
+                        ? null
+                        : () => _submitRegister(context, state),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: mainColor,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child:
+                    state is RegisterLoading
+                        ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                          ),
+                        )
+                        : const Text(
+                          'Registrarse',
+                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -561,8 +761,6 @@ class _RegisterPageState extends State<RegisterPage> {
     Widget? suffixIcon,
     String? Function(String?)? validator,
     int maxLines = 1,
-    Color fillColor = Colors.white,
-    Color borderColor = Colors.red,
     bool readOnly = false,
     VoidCallback? onTap,
   }) {
@@ -571,20 +769,24 @@ class _RegisterPageState extends State<RegisterPage> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: const TextStyle(color: Color(0xFF413D60)),
+      readOnly: readOnly,
+      onTap: onTap,
+      style: const TextStyle(color: Color(0xFF413D60), fontSize: 16),
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: borderColor),
         labelText: label,
-        labelStyle: TextStyle(color: borderColor.withOpacity(0.7)),
-        filled: true,
-        fillColor: fillColor,
+        prefixIcon: Icon(icon, color: Colors.red),
+        suffixIcon: suffixIcon,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: borderColor),
+          borderSide: const BorderSide(color: Colors.red),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: borderColor, width: 2),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -592,17 +794,12 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Colors.red),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
         ),
-        suffixIcon: suffixIcon,
-        contentPadding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 16,
-        ),
+        filled: true,
+        fillColor: Colors.white,
       ),
       validator: validator,
-      readOnly: readOnly,
-      onTap: onTap,
     );
   }
 

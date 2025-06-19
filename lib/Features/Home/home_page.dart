@@ -39,13 +39,8 @@ class _HomePageState extends State<HomePage>
   }
 
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
     if (mounted) {
-      Navigator.of(
-        context,
-        rootNavigator: true,
-      ).pushReplacementNamed('/register');
+      Navigator.of(context, rootNavigator: true).pushReplacementNamed('/login');
     }
   }
 
@@ -162,20 +157,11 @@ class _HomePageState extends State<HomePage>
                         ),
                       ),
                     const SizedBox(height: 24),
-                    // Menú centrado
-                    SizedBox(
-                      height:
-                          isMobile
-                              ? MediaQuery.of(context).size.height * 0.45
-                              : MediaQuery.of(context).size.height * 0.38,
-                      child: GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        crossAxisSpacing: spacing * 2,
-                        mainAxisSpacing: spacing * 2,
-                        childAspectRatio: 1,
-                        children: [
+                    // Menú responsive
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isWide = constraints.maxWidth > 600;
+                        final optionCards = [
                           _HomeOptionCard(
                             icon: Icons.local_shipping,
                             label: 'Crear Envío',
@@ -212,8 +198,49 @@ class _HomePageState extends State<HomePage>
                               Navigator.of(context).pushNamed('/misEnvios');
                             },
                           ),
-                        ],
-                      ),
+                        ];
+                        if (isWide) {
+                          // Web: scroll horizontal, cuadros más pequeños
+                          return SizedBox(
+                            height: 180,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children:
+                                    optionCards
+                                        .map(
+                                          (card) => Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12.0,
+                                            ),
+                                            child: SizedBox(
+                                              width: 150,
+                                              height: 150,
+                                              child: card,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                              ),
+                            ),
+                          );
+                        } else {
+                          // Móvil: grid vertical
+                          return SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.45,
+                            child: GridView.count(
+                              shrinkWrap: true,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              crossAxisCount: 2,
+                              crossAxisSpacing: spacing * 2,
+                              mainAxisSpacing: spacing * 2,
+                              childAspectRatio: 1,
+                              children: optionCards,
+                            ),
+                          );
+                        }
+                      },
                     ),
                   ],
                 ),

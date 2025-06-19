@@ -1,0 +1,64 @@
+{
+    "agencia_origen": "3001200 - SOYTECNHO (CORPORACION ELECTROMOLL)",
+    "agencia_destino": "1104000 - PUERTA MARAVEN",
+    "destinatario": "FIORELLA ISABEL MARIA MAVO QUEVEDO V-27420892",
+    "direccion": "0",
+    "num_alterno": "300121104000487250213192617GOW",
+    "tipo_envio": "Pago en orígen",
+    "tracking": [
+        {
+            "envios_seguimiento_id": 83900131,
+            "fecha": "2025-02-13 19:26:17",
+            "estatus": "En espera",
+            "envios_estatus_id": 10,
+            "fecha_scan": null,
+            "agencia": "Agencia SOYTECNHO (CORPORACION ELECTROMOLL) - 3001200"
+        },
+        {
+            "envios_seguimiento_id": 84001590,
+            "fecha": "2025-02-14 11:21:28",
+            "estatus": "Salida Agencia",
+            "envios_estatus_id": 2,
+            "fecha_scan": "2025-02-14 10:49:00",
+            "agencia": "Agencia Corporativo_MRWCentral - 3000000"
+        },
+        {
+            "envios_seguimiento_id": 84074649,
+            "fecha": "2025-02-14 18:03:34",
+            "estatus": "En tránsito",
+            "envios_estatus_id": 4,
+            "fecha_scan": "2025-02-14 13:59:00"
+        },
+        {
+            "envios_seguimiento_id": 84120525,
+            "fecha": "2025-02-15 01:47:27",
+            "estatus": "En tránsito",
+            "envios_estatus_id": 3,
+            "fecha_scan": "2025-02-14 23:02:00"
+        },
+        {
+            "envios_seguimiento_id": 84120531,
+            "fecha": "2025-02-15 01:47:33",
+            "estatus": "En tránsito",
+            "envios_estatus_id": 3,
+            "fecha_scan": "2025-02-14 23:02:00"
+        },
+        {
+            "envios_seguimiento_id": 84122446,
+            "fecha": "2025-02-15 02:27:04",
+            "estatus": "En tránsito",
+            "envios_estatus_id": 3,
+            "fecha_scan": "2025-02-14 23:02:00"
+        },
+        {
+            "envios_seguimiento_id": 84178239,
+            "fecha": "2025-02-16 11:52:11",
+            "estatus": "Disponible en Agencia",
+            "envios_estatus_id": 5,
+            "fecha_scan": "2025-02-15 13:47:00",
+            "agencia": "Agencia PUERTA MARAVEN - 1104000"
+        }
+    ],
+    "nro_envio": "300121104000487",
+    "descripcion": "Celulares."
+}
