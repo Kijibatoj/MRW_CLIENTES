@@ -82,10 +82,10 @@ func main() {
 		log.Fatalf("Error parseando el JSON: %v", err)
 	}
 
-	// Limpiar tablas (usar nombres singulares por convención GORM, pero tolerante a errores)
-	safeTruncate(db, "parroquia")
-	safeTruncate(db, "municipio")
-	safeTruncate(db, "estado")
+	// Limpiar tablas (usar nombres plurales por defecto GORM)
+	safeTruncate(db, "parroquias")
+	safeTruncate(db, "municipios")
+	safeTruncate(db, "estados")
 
 	// Insertar datos
 	for _, estado := range estados {

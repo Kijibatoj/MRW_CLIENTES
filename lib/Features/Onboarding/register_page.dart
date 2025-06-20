@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'dart:ui';
 import '../../core/utils/responsive_utils.dart';
+import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({Key? key}) : super(key: key);
@@ -186,7 +187,26 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _goToLogin() {
-    Navigator.of(context).pop();
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder:
+            (context, animation, secondaryAnimation) => const LoginPage(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(-1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
+          return SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
   }
 
   void _submitRegister(BuildContext context, RegisterState state) {
@@ -210,18 +230,12 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Color mainColor = const Color(0xFF413d60);
-    final accentColor = Colors.red;
-    final spacing = ResponsiveUtils.getResponsiveSpacing(context);
-    final isMobile = ResponsiveUtils.isMobile(context);
-
     return BlocConsumer<RegisterCubit, RegisterState>(
       listener: (context, state) {
         if (state is RegisterSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Usuario creado exitosamente')),
           );
-          _registerUser();
           Navigator.of(
             context,
             rootNavigator: true,
@@ -233,6 +247,11 @@ class _RegisterPageState extends State<RegisterPage> {
         }
       },
       builder: (context, state) {
+        final Color mainColor = const Color(0xFF413d60);
+        final accentColor = Colors.red;
+        final spacing = ResponsiveUtils.getResponsiveSpacing(context);
+        final isMobile = ResponsiveUtils.isMobile(context);
+
         return Scaffold(
           backgroundColor: Colors.white,
           body: GestureDetector(

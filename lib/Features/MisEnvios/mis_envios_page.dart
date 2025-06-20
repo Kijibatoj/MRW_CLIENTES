@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../core/utils/responsive_utils.dart';
 
 class MisEnviosPage extends StatefulWidget {
@@ -14,54 +17,29 @@ class _Envio {
   final String destinatario;
   final DateTime fechaEnvio;
   final String estado;
+  final String qrData;
 
   _Envio({
     required this.codigoGuia,
     required this.destinatario,
     required this.fechaEnvio,
     required this.estado,
+    required this.qrData,
   });
+
+  factory _Envio.fromJson(Map<String, dynamic> json) {
+    return _Envio(
+      codigoGuia: 'MRW${json['id'].toString().padLeft(6, '0')}',
+      destinatario: json['destinatario_nombre'] ?? '',
+      fechaEnvio: DateTime.parse(json['fecha_envio']),
+      estado: json['estado'] ?? 'En proceso',
+      qrData: json['QRData'] ?? '',
+    );
+  }
 }
 
 class _MisEnviosPageState extends State<MisEnviosPage> {
-  final List<_Envio> _envios = [
-    _Envio(
-      codigoGuia: 'MRW123456',
-      destinatario: 'Juan Pérez',
-      fechaEnvio: DateTime(2025, 5, 20),
-      estado: 'En tránsito',
-    ),
-    _Envio(
-      codigoGuia: 'MRW654321',
-      destinatario: 'María López',
-      fechaEnvio: DateTime(2025, 5, 18),
-      estado: 'Entregado',
-    ),
-    _Envio(
-      codigoGuia: 'MRW789012',
-      destinatario: 'Carlos Ruiz',
-      fechaEnvio: DateTime(2025, 5, 15),
-      estado: 'Cancelado',
-    ),
-  ];
-
-  final Map<String, Map<String, dynamic>> _detallesEnvio = {
-    'MRW123456': {
-      'peso': '2.5 kg',
-      'contenido': 'Documentos importantes',
-      'fechaEstimada': DateTime(2025, 5, 23),
-    },
-    'MRW654321': {
-      'peso': '1.2 kg',
-      'contenido': 'Ropa',
-      'fechaEstimada': DateTime(2025, 5, 20),
-    },
-    'MRW789012': {
-      'peso': '3.0 kg',
-      'contenido': 'Electrónica',
-      'fechaEstimada': DateTime(2025, 5, 18),
-    },
-  };
+  List<_Envio> _envios = [];
 
   String _filtroEstado = 'Todos';
   String _filtroDestinatario = '';
@@ -69,6 +47,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
 
   List<String> get _estados => [
     'Todos',
+    'En proceso',
     'En tránsito',
     'Entregado',
     'Cancelado',
@@ -92,6 +71,23 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
               ));
       return matchEstado && matchDest && matchFecha;
     }).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchEnvios();
+  }
+
+  Future<void> _fetchEnvios() async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final response = await http.get(Uri.parse('$apiUrl/api/envios'));
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      setState(() {
+        _envios = data.map<_Envio>((e) => _Envio.fromJson(e)).toList();
+      });
+    }
   }
 
   Future<void> _seleccionarRangoFecha() async {
@@ -132,7 +128,6 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
   }
 
   void _mostrarDetallesEnvio(_Envio envio) {
-    final detalles = _detallesEnvio[envio.codigoGuia];
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -144,12 +139,20 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
           child: Material(
             color: Colors.transparent,
             child: Container(
-              width: MediaQuery.of(context).size.width * 0.90,
-              constraints: const BoxConstraints(maxWidth: 420),
-              padding: const EdgeInsets.all(28),
+              width: ResponsiveUtils.getResponsiveModalWidth(context),
+              constraints: BoxConstraints(
+                maxWidth:
+                    ResponsiveUtils.isMobile(context)
+                        ? MediaQuery.of(context).size.width * 0.95
+                        : 500,
+                maxHeight: MediaQuery.of(context).size.height * 0.8,
+              ),
+              padding: ResponsiveUtils.getResponsivePadding(context),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.isMobile(context) ? 16 : 24,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.12),
@@ -162,7 +165,14 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  QrImageView(data: envio.codigoGuia, size: 200),
+                  // El QR debe mostrar el JSON del envío, no solo el código
+                  QrImageView(
+                    data:
+                        envio.qrData.isNotEmpty
+                            ? envio.qrData
+                            : envio.codigoGuia,
+                    size: 200,
+                  ),
                   const SizedBox(height: 22),
                   Text(
                     envio.codigoGuia,
@@ -174,15 +184,9 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
                   const SizedBox(height: 10),
                   Text('Destinatario: ${envio.destinatario}'),
                   Text('Estado: ${envio.estado}'),
-                  Text('Peso: ${detalles?['peso'] ?? '-'}'),
-                  Text('Contenido: ${detalles?['contenido'] ?? '-'}'),
                   Text(
                     'Fecha de creación: '
                     '${envio.fechaEnvio.day}/${envio.fechaEnvio.month}/${envio.fechaEnvio.year}',
-                  ),
-                  Text(
-                    'Fecha estimada de llegada: '
-                    '${detalles?['fechaEstimada'] != null ? '${detalles!['fechaEstimada'].day}/${detalles['fechaEstimada'].month}/${detalles['fechaEstimada'].year}' : '-'}',
                   ),
                   const SizedBox(height: 22),
                   ElevatedButton(
@@ -229,159 +233,242 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
         ],
       ),
       backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          Container(
-            margin: EdgeInsets.all(spacing),
-            padding: EdgeInsets.all(spacing),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Color(0xFF413D60), width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0xFF413D60).withOpacity(0.10),
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                DropdownButton<String>(
-                  value: _filtroEstado,
-                  items:
-                      _estados
-                          .map(
-                            (e) => DropdownMenuItem(value: e, child: Text(e)),
-                          )
-                          .toList(),
-                  onChanged: (v) => setState(() => _filtroEstado = v!),
-                  hint: const Text('Estado'),
-                ),
-                SizedBox(
-                  width: isMobile ? 120 : 200,
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Destinatario',
-                      prefixIcon: Icon(Icons.person),
-                    ),
-                    onChanged: (v) => setState(() => _filtroDestinatario = v),
+      body: ResponsiveUtils.responsiveCenter(
+        context: context,
+        child: Column(
+          children: [
+            Container(
+              margin: EdgeInsets.all(spacing),
+              padding: EdgeInsets.all(spacing),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Color(0xFF413D60), width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0xFF413D60).withOpacity(0.10),
+                    blurRadius: 8,
+                    offset: Offset(0, 4),
                   ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.date_range),
-                      label: Text(
-                        _filtroFecha == null
-                            ? 'Fecha'
-                            : '${_filtroFecha!.start.day}/${_filtroFecha!.start.month}/${_filtroFecha!.start.year} - ${_filtroFecha!.end.day}/${_filtroFecha!.end.month}/${_filtroFecha!.end.year}',
-                      ),
-                      onPressed: _seleccionarRangoFecha,
-                    ),
-                    if (_filtroFecha != null)
-                      IconButton(
-                        icon: const Icon(Icons.clear, color: Color(0xFF413D60)),
-                        tooltip: 'Quitar filtro de fecha',
-                        onPressed: () => setState(() => _filtroFecha = null),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child:
-                _enviosFiltrados.isEmpty
-                    ? const Center(child: Text('No hay envíos para mostrar'))
-                    : ListView.separated(
-                      padding: EdgeInsets.all(spacing),
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemCount: _enviosFiltrados.length,
-                      itemBuilder: (context, i) {
-                        final envio = _enviosFiltrados[i];
-                        return Card(
-                          elevation: 4,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(
-                              color: Color(0xFF413D60), // Azul MRW
-                              width: 2,
+                ],
+              ),
+              child:
+                  isMobile
+                      ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DropdownButton<String>(
+                            value: _filtroEstado,
+                            isExpanded: true,
+                            items:
+                                _estados
+                                    .map(
+                                      (e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text(e),
+                                      ),
+                                    )
+                                    .toList(),
+                            onChanged:
+                                (v) => setState(() => _filtroEstado = v!),
+                            hint: const Text('Estado'),
+                          ),
+                          SizedBox(height: spacing),
+                          TextField(
+                            decoration: const InputDecoration(
+                              labelText: 'Destinatario',
+                              prefixIcon: Icon(Icons.person),
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged:
+                                (v) => setState(() => _filtroDestinatario = v),
+                          ),
+                          SizedBox(height: spacing),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  icon: const Icon(Icons.date_range),
+                                  label: Text(
+                                    _filtroFecha == null
+                                        ? 'Fecha'
+                                        : '${_filtroFecha!.start.day}/${_filtroFecha!.start.month}/${_filtroFecha!.start.year} - ${_filtroFecha!.end.day}/${_filtroFecha!.end.month}/${_filtroFecha!.end.year}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onPressed: _seleccionarRangoFecha,
+                                ),
+                              ),
+                              if (_filtroFecha != null)
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.clear,
+                                    color: Color(0xFF413D60),
+                                  ),
+                                  tooltip: 'Quitar filtro de fecha',
+                                  onPressed:
+                                      () => setState(() => _filtroFecha = null),
+                                ),
+                            ],
+                          ),
+                        ],
+                      )
+                      : Wrap(
+                        spacing: spacing * 2,
+                        runSpacing: spacing,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ConstrainedBox(
+                            constraints: BoxConstraints(minWidth: 150),
+                            child: DropdownButton<String>(
+                              value: _filtroEstado,
+                              items:
+                                  _estados
+                                      .map(
+                                        (e) => DropdownMenuItem(
+                                          value: e,
+                                          child: Text(e),
+                                        ),
+                                      )
+                                      .toList(),
+                              onChanged:
+                                  (v) => setState(() => _filtroEstado = v!),
+                              hint: const Text('Estado'),
                             ),
                           ),
-                          shadowColor: const Color(
-                            0xFF413D60,
-                          ).withOpacity(0.25),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                QrImageView(
-                                  data: envio.codigoGuia,
-                                  size: isMobile ? 54 : 70,
+                          SizedBox(
+                            width: 250,
+                            child: TextField(
+                              decoration: const InputDecoration(
+                                labelText: 'Destinatario',
+                                prefixIcon: Icon(Icons.person),
+                                border: OutlineInputBorder(),
+                              ),
+                              onChanged:
+                                  (v) =>
+                                      setState(() => _filtroDestinatario = v),
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.date_range),
+                                label: Text(
+                                  _filtroFecha == null
+                                      ? 'Fecha'
+                                      : '${_filtroFecha!.start.day}/${_filtroFecha!.start.month}/${_filtroFecha!.start.year} - ${_filtroFecha!.end.day}/${_filtroFecha!.end.month}/${_filtroFecha!.end.year}',
                                 ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        envio.codigoGuia,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Destinatario: ${envio.destinatario}',
-                                      ),
-                                      Text(
-                                        'Fecha: ${envio.fechaEnvio.day}/${envio.fechaEnvio.month}/${envio.fechaEnvio.year}',
-                                      ),
-                                      Text(
-                                        'Estado: ${envio.estado}',
-                                        style: TextStyle(
-                                          color: _colorEstado(envio.estado),
-                                        ),
-                                      ),
-                                    ],
+                                onPressed: _seleccionarRangoFecha,
+                              ),
+                              if (_filtroFecha != null)
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.clear,
+                                    color: Color(0xFF413D60),
                                   ),
+                                  tooltip: 'Quitar filtro de fecha',
+                                  onPressed:
+                                      () => setState(() => _filtroFecha = null),
                                 ),
-                                const SizedBox(width: 8),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF413D60),
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                            ],
+                          ),
+                        ],
+                      ),
+            ),
+            Expanded(
+              child:
+                  _enviosFiltrados.isEmpty
+                      ? const Center(child: Text('No hay envíos para mostrar'))
+                      : ListView.separated(
+                        padding: EdgeInsets.all(spacing),
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemCount: _enviosFiltrados.length,
+                        itemBuilder: (context, i) {
+                          final envio = _enviosFiltrados[i];
+                          return Card(
+                            elevation: 4,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: const BorderSide(
+                                color: Color(0xFF413D60), // Azul MRW
+                                width: 2,
+                              ),
+                            ),
+                            shadowColor: const Color(
+                              0xFF413D60,
+                            ).withOpacity(0.25),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  // El QR debe mostrar el JSON del envío, no solo el código
+                                  QrImageView(
+                                    data:
+                                        envio.qrData.isNotEmpty
+                                            ? envio.qrData
+                                            : envio.codigoGuia,
+                                    size: isMobile ? 54 : 70,
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          envio.codigoGuia,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Destinatario: ${envio.destinatario}',
+                                        ),
+                                        Text(
+                                          'Fecha: ${envio.fechaEnvio.day}/${envio.fechaEnvio.month}/${envio.fechaEnvio.year}',
+                                        ),
+                                        Text(
+                                          'Estado: ${envio.estado}',
+                                          style: TextStyle(
+                                            color: _colorEstado(envio.estado),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  onPressed: () {
-                                    _mostrarDetallesEnvio(envio);
-                                  },
-                                  child: const Text('Ver detalles'),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF413D60),
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      _mostrarDetallesEnvio(envio);
+                                    },
+                                    child: const Text('Ver detalles'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-          ),
-        ],
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Color _colorEstado(String estado) {
     switch (estado) {
+      case 'En proceso':
+        return Colors.blue;
       case 'En tránsito':
         return Colors.orange;
       case 'Entregado':

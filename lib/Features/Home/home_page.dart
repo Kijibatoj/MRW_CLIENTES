@@ -40,7 +40,11 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _logout() async {
     if (mounted) {
-      Navigator.of(context, rootNavigator: true).pushReplacementNamed('/login');
+      // Limpiar toda la sesión del usuario
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear(); // Esto elimina todos los datos guardados
+
+      Navigator.of(context, rootNavigator: true).pushReplacementNamed('/');
     }
   }
 
@@ -199,10 +203,24 @@ class _HomePageState extends State<HomePage>
                             },
                           ),
                         ];
-                        if (isWide) {
-                          // Web: scroll horizontal, cuadros más pequeños
+                        if (ResponsiveUtils.isDesktop(context)) {
+                          // Desktop: Grid 2x2 centrado
+                          return ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 600),
+                            child: GridView.count(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisCount: 2,
+                              crossAxisSpacing: spacing * 2,
+                              mainAxisSpacing: spacing * 2,
+                              childAspectRatio: 1.2,
+                              children: optionCards.take(4).toList(),
+                            ),
+                          );
+                        } else if (ResponsiveUtils.isTablet(context)) {
+                          // Tablet: scroll horizontal, cuadros medianos
                           return SizedBox(
-                            height: 180,
+                            height: 160,
                             child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
@@ -212,11 +230,11 @@ class _HomePageState extends State<HomePage>
                                         .map(
                                           (card) => Padding(
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 12.0,
+                                              horizontal: 8.0,
                                             ),
                                             child: SizedBox(
-                                              width: 150,
-                                              height: 150,
+                                              width: 140,
+                                              height: 140,
                                               child: card,
                                             ),
                                           ),

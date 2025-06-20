@@ -26,7 +26,7 @@ class LoginCubit extends Cubit<LoginState> {
       }
 
       final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-      final url = Uri.parse('$apiUrl/auth/iniciar-sesion');
+      final url = Uri.parse('$apiUrl/api/auth/iniciar-sesion');
 
       final response = await http.post(
         url,

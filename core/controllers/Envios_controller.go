@@ -2,6 +2,8 @@ package controllers
 
 import (
 	"net/http"
+	"encoding/json"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"mrwclientes_core/models"
 	"gorm.io/gorm"
@@ -20,13 +22,67 @@ func NewEnviosController(db *gorm.DB) *EnviosController {
 func (ec *EnviosController) CrearEnvio(c *gin.Context) {
 	var envio models.Envio
 	if err := c.ShouldBindJSON(&envio); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fmt.Printf("Error binding JSON: %v\n", err)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Error en la estructura de datos",
+			"details": err.Error(),
+		})
 		return
 	}
+	
+	// Log para debug
+	fmt.Printf("Datos recibidos: %+v\n", envio)
+	
+	// Establecer el estado inicial
+	if envio.Estado == "" {
+		envio.Estado = "En proceso"
+	}
+	
+	// Asegurar que el ID esté en 0 para que GORM lo ignore en la inserción
+	envio.ID = 0
+	
+	// Crear el envío primero para obtener el ID
 	if err := ec.DB.Create(&envio).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo crear el envío"})
+		fmt.Printf("Error creating envio: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "No se pudo crear el envío",
+			"details": err.Error(),
+		})
 		return
 	}
+	
+	// Generar QR con datos del envío
+	qrData := map[string]interface{}{
+		"id": envio.ID,
+		"codigo_guia": fmt.Sprintf("MRW%06d", envio.ID),
+		"remitente_nombre": envio.RemitenteNombre,
+		"remitente_doc": envio.RemitenteDoc,
+		"destinatario_nombre": envio.DestinatarioNombre,
+		"destinatario_doc": fmt.Sprintf("%s-%s", envio.DestinatarioTipoDoc, envio.DestinatarioDoc),
+		"destinatario_direccion": envio.DestinatarioDireccion,
+		"destinatario_estado": envio.DestinatarioEstado,
+		"destinatario_municipio": envio.DestinatarioMunicipio,
+		"destinatario_parroquia": envio.DestinatarioParroquia,
+		"contenido": envio.Contenido,
+		"estado": envio.Estado,
+		"fecha_envio": envio.FechaEnvio,
+		"tipo_entrega": envio.TipoEntrega,
+		"resguardo": envio.Resguardo,
+	}
+	
+	qrJSON, err := json.Marshal(qrData)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error generando QR"})
+		return
+	}
+	
+	// Actualizar el envío con el QR
+	envio.QRData = string(qrJSON)
+	if err := ec.DB.Save(&envio).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error actualizando QR"})
+		return
+	}
+	
 	c.JSON(http.StatusCreated, envio)
 }
 

@@ -63,15 +63,10 @@ func main() {
 
 	// Envios routes
 	enviosController := controllers.NewEnviosController(db)
-	// Grupo protegido con AuthMiddleware
-	enviosGroup := r.Group("/api/envios")
-	{
-		enviosGroup.Use(controllers.AuthMiddleware())
-		enviosGroup.POST("/", enviosController.CrearEnvio)
-		enviosGroup.GET("/", enviosController.ListarEnvios)
-		enviosGroup.GET(":id", enviosController.ObtenerEnvio)
-	}
-	// Ruta pública para consultar estatus de envíos
+	// Rutas públicas de envíos
+	r.POST("/api/envios", enviosController.CrearEnvio)
+	r.GET("/api/envios", enviosController.ListarEnvios)
+	r.GET("/api/envios/:id", enviosController.ObtenerEnvio)
 	r.GET("/api/envios/estatuses", enviosController.ListarEnviosEstatuses)
 
 	// Estados routes

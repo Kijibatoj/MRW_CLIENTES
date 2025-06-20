@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../../core/utils/responsive_utils.dart';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -84,35 +85,78 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   }
 
   Future<void> _fetchEstados() async {
-    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-    final response = await http.get(Uri.parse('$apiUrl/estados'));
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
-      setState(() {
-        _estados = data.map<String>((e) => e['Nombre'].toString()).toList();
-      });
+    try {
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(Uri.parse('$apiUrl/api/estados'));
+
+      print('Estados Response Status: ${response.statusCode}');
+      print('Estados Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        setState(() {
+          _estados = data.map<String>((e) => e['Nombre'].toString()).toList();
+        });
+        print('Estados cargados: $_estados');
+      } else {
+        print('Error fetching estados: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Exception fetching estados: $e');
     }
   }
 
   Future<void> _fetchMunicipios(String estado) async {
-    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-    final response = await http.get(Uri.parse('$apiUrl/municipios'));
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
-      setState(() {
-        _municipios = data.map<String>((e) => e['Nombre'].toString()).toList();
-      });
+    try {
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(
+        Uri.parse(
+          '$apiUrl/api/municipios?estado_nombre=${Uri.encodeComponent(estado)}',
+        ),
+      );
+
+      print('Municipios Response Status: ${response.statusCode}');
+      print('Municipios Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        setState(() {
+          _municipios =
+              data.map<String>((e) => e['Nombre'].toString()).toList();
+        });
+        print('Municipios cargados para $estado: $_municipios');
+      } else {
+        print('Error fetching municipios: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Exception fetching municipios: $e');
     }
   }
 
   Future<void> _fetchParroquias(String municipio) async {
-    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-    final response = await http.get(Uri.parse('$apiUrl/parroquias'));
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
-      setState(() {
-        _parroquias = data.map<String>((e) => e['Nombre'].toString()).toList();
-      });
+    try {
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(
+        Uri.parse(
+          '$apiUrl/api/parroquias?municipio_nombre=${Uri.encodeComponent(municipio)}',
+        ),
+      );
+
+      print('Parroquias Response Status: ${response.statusCode}');
+      print('Parroquias Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        setState(() {
+          _parroquias =
+              data.map<String>((e) => e['Nombre'].toString()).toList();
+        });
+        print('Parroquias cargadas para $municipio: $_parroquias');
+      } else {
+        print('Error fetching parroquias: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Exception fetching parroquias: $e');
     }
   }
 
@@ -140,73 +184,126 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       backgroundColor: Colors.white,
-      body: Container(
-        color: Colors.white,
-        child: Theme(
-          data: ThemeData(
-            colorScheme: ColorScheme.light(primary: const Color(0xFF413D60)),
-          ),
-          child: Stepper(
-            currentStep: _currentStep,
-            onStepContinue: () async {
-              if (_currentStep < 1) {
-                if (_formKey.currentState!.validate()) {
-                  setState(() => _currentStep += 1);
-                }
-              } else {
-                if (_formKey.currentState!.validate()) {
-                  await _guardarDatosDestinatario();
-                  _mostrarConfirmacion(context);
-                }
-              }
-            },
-            onStepCancel: () {
-              if (_currentStep > 0) {
-                setState(() => _currentStep -= 1);
-              }
-            },
-            steps: [
-              Step(
-                title: Text('Datos del Destinatario'),
-                content: _buildDestinatarioForm(),
-                isActive: _currentStep >= 0,
+      body: ResponsiveUtils.responsiveCenter(
+        context: context,
+        child: Container(
+          color: Colors.white,
+          child: Theme(
+            data: ThemeData(
+              colorScheme: ColorScheme.light(primary: const Color(0xFF413D60)),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
               ),
-              Step(
-                title: Text('Confirmación'),
-                content: _buildResumen(),
-                isActive: _currentStep >= 1,
+              child: Stepper(
+                currentStep: _currentStep,
+                onStepContinue: () async {
+                  if (_currentStep < 1) {
+                    if (_formKey.currentState!.validate()) {
+                      setState(() => _currentStep += 1);
+                    }
+                  } else {
+                    if (_formKey.currentState!.validate()) {
+                      await _guardarDatosDestinatario();
+                      await _enviarEnvioAlBackend();
+                    }
+                  }
+                },
+                onStepCancel: () {
+                  if (_currentStep > 0) {
+                    setState(() => _currentStep -= 1);
+                  }
+                },
+                steps: [
+                  Step(
+                    title: Text('Datos del Destinatario'),
+                    content: _buildDestinatarioForm(),
+                    isActive: _currentStep >= 0,
+                  ),
+                  Step(
+                    title: Text('Confirmación'),
+                    content: _buildResumen(),
+                    isActive: _currentStep >= 1,
+                  ),
+                ],
+                controlsBuilder: (context, details) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child:
+                        ResponsiveUtils.isMobile(context)
+                            ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_currentStep != 0)
+                                  ElevatedButton(
+                                    onPressed: details.onStepCancel,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF413D60),
+                                      foregroundColor: Colors.white,
+                                      minimumSize: const Size(
+                                        double.infinity,
+                                        48,
+                                      ),
+                                    ),
+                                    child: const Text('Atrás'),
+                                  ),
+                                if (_currentStep != 0)
+                                  const SizedBox(height: 10),
+                                ElevatedButton(
+                                  onPressed: details.onStepContinue,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF413D60),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      48,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _currentStep == 1
+                                        ? 'Confirmar Envío'
+                                        : 'Siguiente',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            )
+                            : Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (_currentStep != 0)
+                                  ElevatedButton(
+                                    onPressed: details.onStepCancel,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.grey,
+                                      foregroundColor: Colors.white,
+                                      minimumSize: const Size(120, 48),
+                                    ),
+                                    child: const Text('Atrás'),
+                                  ),
+                                if (_currentStep != 0)
+                                  const SizedBox(width: 15),
+                                ElevatedButton(
+                                  onPressed: details.onStepContinue,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF413D60),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(150, 48),
+                                  ),
+                                  child: Text(
+                                    _currentStep == 1
+                                        ? 'Confirmar Envío'
+                                        : 'Siguiente',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                  );
+                },
               ),
-            ],
-            controlsBuilder: (context, details) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Row(
-                  children: [
-                    if (_currentStep != 0)
-                      ElevatedButton(
-                        onPressed: details.onStepCancel,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF413D60),
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Atrás'),
-                      ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      onPressed: details.onStepContinue,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF413D60),
-                        foregroundColor: Colors.white,
-                      ),
-                      child: Text(
-                        _currentStep == 1 ? 'Confirmar Envío' : 'Siguiente',
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+            ),
           ),
         ),
       ),
@@ -903,6 +1000,62 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       'destinatario_direccion',
       _destinatarioDireccionController.text,
     );
+  }
+
+  Future<void> _enviarEnvioAlBackend() async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final envioData = {
+      "remitente_nombre": _remitenteNombre,
+      "remitente_doc": _remitenteDoc,
+      "remitente_telefono": _remitenteTelefono,
+      "remitente_email": _remitenteEmail,
+      "remitente_ciudad": _remitenteCiudad,
+      "destinatario_tipo_doc": _destinatarioTipoDoc,
+      "destinatario_doc": _destinatarioDocController.text,
+      "destinatario_nombre": _destinatarioNombreController.text,
+      "destinatario_apellido": _destinatarioApellidoController.text,
+      "destinatario_telefono": _destinatarioTelefonoController.text,
+      "destinatario_email": _destinatarioEmailController.text,
+      "destinatario_direccion": _destinatarioDireccionController.text,
+      "destinatario_estado": _selectedEstado,
+      "destinatario_municipio": _selectedMunicipio,
+      "destinatario_parroquia": _selectedParroquia,
+      "tipo_entrega": _tipoEntrega,
+      "resguardo": _resguardo,
+      "contenido": _destinatarioContenidoController.text,
+    };
+
+    print('Enviando datos al backend:');
+    print('URL: $apiUrl/api/envios');
+    print('Data: ${jsonEncode(envioData)}');
+
+    final response = await http.post(
+      Uri.parse('$apiUrl/api/envios'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(envioData),
+    );
+
+    print('Response status: ${response.statusCode}');
+    print('Response body: ${response.body}');
+
+    if (response.statusCode == 201) {
+      _mostrarConfirmacion(context);
+    } else {
+      String errorMessage = 'Error al registrar el envío';
+      try {
+        final errorData = jsonDecode(response.body);
+        errorMessage = errorData['error'] ?? errorMessage;
+        if (errorData['details'] != null) {
+          errorMessage += '\nDetalles: ${errorData['details']}';
+        }
+      } catch (e) {
+        errorMessage += '\nStatus: ${response.statusCode}';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage), duration: Duration(seconds: 5)),
+      );
+    }
   }
 }
 

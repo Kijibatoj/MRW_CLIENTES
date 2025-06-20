@@ -183,182 +183,223 @@ class _TrackingPageState extends State<TrackingPage>
                     color: Colors.white,
                     width: double.infinity,
                     height: double.infinity,
-                    child: SingleChildScrollView(
-                      padding: padding,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(height: spacing),
-                          Image.asset(
-                            'assets/MRWLOGO.png',
-                            height: isMobile ? 40 : 60,
-                          ),
-                          SizedBox(height: spacing),
-                          Text(
-                            'Seguimiento de Envío',
-                            style: Theme.of(context).textTheme.displayMedium
-                                ?.copyWith(color: const Color(0xFF413D60)),
-                          ),
-                          SizedBox(height: spacing),
-                          Container(
-                            margin: EdgeInsets.symmetric(
-                              horizontal: isMobile ? 12 : 18,
-                            ),
-                            child: TextField(
-                              controller: _controller,
-                              decoration: InputDecoration(
-                                labelText: 'Ingresa tu código de tracking',
-                                labelStyle: const TextStyle(
-                                  color: Color(0xFF2B2A48),
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFdc0c14),
-                                    width: 2,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFdc0c14),
-                                    width: 2,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFdc0c14),
-                                    width: 2.5,
-                                  ),
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: const Icon(
-                                    Icons.search,
-                                    color: Color(0xFFdc0c14),
-                                  ),
-                                  onPressed: _startTracking,
-                                ),
-                              ),
-                              style: const TextStyle(
-                                color: Color(0xFF2B2A48),
-                                fontWeight: FontWeight.bold,
-                              ),
-                              cursorColor: const Color(0xFFdc0c14),
-                              onSubmitted: (_) => _startTracking(),
+                    child: ResponsiveUtils.responsiveCenter(
+                      context: context,
+                      child: SingleChildScrollView(
+                        padding: padding,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: ResponsiveUtils.getResponsiveCardWidth(
+                              context,
                             ),
                           ),
-                          SizedBox(height: spacing),
-                          BlocConsumer<TrackingCubit, TrackingState>(
-                            listener: (context, state) {
-                              if (state is TrackingSuccess) {
-                                setState(() {
-                                  _showTracking = true;
-                                  _trackingData = state.trackingData;
-                                  _fadeAnimations = List.generate(
-                                    _getTrackingSteps().length,
-                                    (index) => Tween<double>(
-                                      begin: 0.0,
-                                      end: 1.0,
-                                    ).animate(
-                                      CurvedAnimation(
-                                        parent: _animationController,
-                                        curve: Interval(
-                                          index * 0.2,
-                                          (index + 1) * 0.2,
-                                          curve: Curves.easeIn,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                });
-                                _animationController.forward(from: 0.0);
-                              } else if (state is TrackingError) {
-                                setState(() {
-                                  _showTracking = false;
-                                  _trackingData = null;
-                                });
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      state.message,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    backgroundColor: Colors.red,
-                                    duration: const Duration(seconds: 3),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              }
-                            },
-                            builder: (context, state) {
-                              if (state is TrackingLoading) {
-                                return const CircularProgressIndicator(
-                                  color: Color(0xFFdc0c14),
-                                );
-                              }
-
-                              if (_showTracking && _trackingData != null) {
-                                return Column(
-                                  children: [
-                                    Text(
-                                      'Envío: ${_trackingData!['nro_envio'] ?? ''}',
-                                      style: Theme.of(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SizedBox(height: spacing),
+                              Image.asset(
+                                'assets/MRWLOGO.png',
+                                height:
+                                    ResponsiveUtils.isMobile(context) ? 40 : 80,
+                              ),
+                              SizedBox(height: spacing),
+                              Text(
+                                'Seguimiento de Envío',
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.displayMedium?.copyWith(
+                                  color: const Color(0xFF413D60),
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
                                         context,
-                                      ).textTheme.titleLarge?.copyWith(
-                                        color: const Color(0xFF413D60),
+                                        24,
+                                      ),
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: spacing * 2),
+                              Container(
+                                margin: EdgeInsets.symmetric(
+                                  horizontal:
+                                      ResponsiveUtils.isMobile(context)
+                                          ? 12
+                                          : 0,
+                                ),
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      ResponsiveUtils.isMobile(context)
+                                          ? double.infinity
+                                          : 500,
+                                ),
+                                child: TextField(
+                                  controller: _controller,
+                                  decoration: InputDecoration(
+                                    labelText: 'Ingresa tu código de tracking',
+                                    labelStyle: const TextStyle(
+                                      color: Color(0xFF2B2A48),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFdc0c14),
+                                        width: 2,
                                       ),
                                     ),
-                                    if (_trackingData!['agencia_origen'] !=
-                                        null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 8.0,
-                                        ),
-                                        child: Text(
-                                          'Origen: ${_trackingData!['agencia_origen']}',
-                                          style:
-                                              Theme.of(
-                                                context,
-                                              ).textTheme.bodyLarge,
-                                          textAlign: TextAlign.center,
-                                        ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFdc0c14),
+                                        width: 2,
                                       ),
-                                    if (_trackingData!['agencia_destino'] !=
-                                        null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 8.0,
-                                        ),
-                                        child: Text(
-                                          'Destino: ${_trackingData!['agencia_destino']}',
-                                          style:
-                                              Theme.of(
-                                                context,
-                                              ).textTheme.bodyLarge,
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                    const SizedBox(height: 24),
-                                    _TrackingStatus(
-                                      code: _controller.text,
-                                      steps: _getTrackingSteps(),
-                                      fadeAnimations: _fadeAnimations,
-                                      isMobile: isMobile,
                                     ),
-                                  ],
-                                );
-                              }
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFdc0c14),
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: const Icon(
+                                        Icons.search,
+                                        color: Color(0xFFdc0c14),
+                                      ),
+                                      onPressed: _startTracking,
+                                    ),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical:
+                                          ResponsiveUtils.isMobile(context)
+                                              ? 12
+                                              : 16,
+                                    ),
+                                  ),
+                                  style: TextStyle(
+                                    color: const Color(0xFF2B2A48),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize:
+                                        ResponsiveUtils.getResponsiveFontSize(
+                                          context,
+                                          16,
+                                        ),
+                                  ),
+                                  cursorColor: const Color(0xFFdc0c14),
+                                  onSubmitted: (_) => _startTracking(),
+                                ),
+                              ),
+                              SizedBox(height: spacing),
+                              BlocConsumer<TrackingCubit, TrackingState>(
+                                listener: (context, state) {
+                                  if (state is TrackingSuccess) {
+                                    setState(() {
+                                      _showTracking = true;
+                                      _trackingData = state.trackingData;
+                                      _fadeAnimations = List.generate(
+                                        _getTrackingSteps().length,
+                                        (index) => Tween<double>(
+                                          begin: 0.0,
+                                          end: 1.0,
+                                        ).animate(
+                                          CurvedAnimation(
+                                            parent: _animationController,
+                                            curve: Interval(
+                                              index * 0.2,
+                                              (index + 1) * 0.2,
+                                              curve: Curves.easeIn,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    });
+                                    _animationController.forward(from: 0.0);
+                                  } else if (state is TrackingError) {
+                                    setState(() {
+                                      _showTracking = false;
+                                      _trackingData = null;
+                                    });
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          state.message,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        backgroundColor: Colors.red,
+                                        duration: const Duration(seconds: 3),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                },
+                                builder: (context, state) {
+                                  if (state is TrackingLoading) {
+                                    return const CircularProgressIndicator(
+                                      color: Color(0xFFdc0c14),
+                                    );
+                                  }
 
-                              return const SizedBox.shrink();
-                            },
+                                  if (_showTracking && _trackingData != null) {
+                                    return Column(
+                                      children: [
+                                        Text(
+                                          'Envío: ${_trackingData!['nro_envio'] ?? ''}',
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge?.copyWith(
+                                            color: const Color(0xFF413D60),
+                                          ),
+                                        ),
+                                        if (_trackingData!['agencia_origen'] !=
+                                            null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 8.0,
+                                            ),
+                                            child: Text(
+                                              'Origen: ${_trackingData!['agencia_origen']}',
+                                              style:
+                                                  Theme.of(
+                                                    context,
+                                                  ).textTheme.bodyLarge,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        if (_trackingData!['agencia_destino'] !=
+                                            null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 8.0,
+                                            ),
+                                            child: Text(
+                                              'Destino: ${_trackingData!['agencia_destino']}',
+                                              style:
+                                                  Theme.of(
+                                                    context,
+                                                  ).textTheme.bodyLarge,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        const SizedBox(height: 24),
+                                        _TrackingStatus(
+                                          code: _controller.text,
+                                          steps: _getTrackingSteps(),
+                                          fadeAnimations: _fadeAnimations,
+                                          isMobile: isMobile,
+                                        ),
+                                      ],
+                                    );
+                                  }
+
+                                  return const SizedBox.shrink();
+                                },
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

@@ -15,6 +15,10 @@ import 'Features/IdentityVerification/id_instructions_page.dart';
 import 'Features/IdentityVerification/id_capture_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'Features/Onboarding/login_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'core/register/register_cubit.dart';
+import 'core/login/login_cubit.dart';
+import 'core/tracking/tracking_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,79 +30,89 @@ void main() async {
     print(message);
   };
 
-  // Verificar si el usuario ya se registró o inició sesión
+  // Verificar si el usuario tiene una sesión activa
   final prefs = await SharedPreferences.getInstance();
-  final bool userRegistered = prefs.getBool('user_registered') ?? false;
+  final String? token = prefs.getString('token');
+  final bool hasActiveSession = token != null && token.isNotEmpty;
 
-  runApp(MyApp(userRegistered: userRegistered));
+  runApp(MyApp(hasActiveSession: hasActiveSession));
 }
 
 class MyApp extends StatelessWidget {
-  final bool userRegistered;
-  const MyApp({super.key, required this.userRegistered});
+  final bool hasActiveSession;
+  const MyApp({super.key, required this.hasActiveSession});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MRW',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        scaffoldBackgroundColor: const Color(0xFF303054),
-        textTheme: TextTheme(
-          displayLarge: TextStyle(
-            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 32),
-            fontWeight: FontWeight.bold,
-          ),
-          displayMedium: TextStyle(
-            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
-            fontWeight: FontWeight.bold,
-          ),
-          bodyLarge: TextStyle(
-            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-          ),
-          bodyMedium: TextStyle(
-            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<RegisterCubit>(create: (_) => RegisterCubit()),
+        BlocProvider<LoginCubit>(create: (_) => LoginCubit()),
+        BlocProvider<TrackingCubit>(create: (_) => TrackingCubit()),
+      ],
+      child: MaterialApp(
+        title: 'MRW',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+          scaffoldBackgroundColor: const Color(0xFF303054),
+          textTheme: TextTheme(
+            displayLarge: TextStyle(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 32),
+              fontWeight: FontWeight.bold,
+            ),
+            displayMedium: TextStyle(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
+              fontWeight: FontWeight.bold,
+            ),
+            bodyLarge: TextStyle(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+            ),
+            bodyMedium: TextStyle(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+            ),
           ),
         ),
-      ),
-      localizationsDelegates: [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('es', ''), Locale('en', '')],
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
-          child: child!,
-        );
-      },
-      initialRoute: '/',
-      routes: {
-        '/':
-            (context) =>
-                userRegistered ? const LoginPage() : const OnboardingSplash(),
-        '/login': (context) => const LoginPage(),
-        '/idInstructions': (context) => const IdInstructionsPage(),
-        '/idCapture': (context) => const IdCapturePage(),
-        '/register': (context) => const RegisterPage(),
-        '/home': (context) => const HomePage(),
-        '/splashScreen': (context) => const SplashScreen(),
-        '/formEnvios': (context) => const ConsolidacionEnvioScreen(),
-        '/tracking': (context) => const TrackingPage(),
-        '/mapPicker': (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments
-                  as Map<String, dynamic>?;
-          final initialPosition =
-              args != null && args['initialPosition'] != null
-                  ? args['initialPosition'] as LatLng
-                  : LatLng(10.4806, -66.9036); // Default: Caracas
-          return MapPickerScreen(initialPosition: initialPosition);
+        localizationsDelegates: [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('es', ''), Locale('en', '')],
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+            child: child!,
+          );
         },
-        '/misEnvios': (context) => const MisEnviosPage(),
-      },
+        initialRoute: '/',
+        routes: {
+          '/':
+              (context) =>
+                  hasActiveSession
+                      ? const HomePage()
+                      : const OnboardingSplash(),
+          '/login': (context) => const LoginPage(),
+          '/idInstructions': (context) => const IdInstructionsPage(),
+          '/idCapture': (context) => const IdCapturePage(),
+          '/register': (context) => const RegisterPage(),
+          '/home': (context) => const HomePage(),
+          '/splashScreen': (context) => const SplashScreen(),
+          '/formEnvios': (context) => const ConsolidacionEnvioScreen(),
+          '/tracking': (context) => const TrackingPage(),
+          '/mapPicker': (context) {
+            final args =
+                ModalRoute.of(context)!.settings.arguments
+                    as Map<String, dynamic>?;
+            final initialPosition =
+                args != null && args['initialPosition'] != null
+                    ? args['initialPosition'] as LatLng
+                    : LatLng(10.4806, -66.9036); // Default: Caracas
+            return MapPickerScreen(initialPosition: initialPosition);
+          },
+          '/misEnvios': (context) => const MisEnviosPage(),
+        },
+      ),
     );
   }
 }
