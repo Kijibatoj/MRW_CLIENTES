@@ -8,6 +8,7 @@ import (
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 
 	"mrwclientes_core/models"
 )
@@ -24,20 +25,40 @@ func main() {
 		os.Getenv("DB_NAME"),
 		os.Getenv("DB_PORT"),
 	)
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	// Configurar GORM con logging detallado
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Info),
+	})
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
-	if err := db.AutoMigrate(
-		&models.Usuario{},
-		&models.Envio{},
-		&models.Estado{},
-		&models.Agencia{},
-		&models.EnviosStatus{},
-		&models.Municipio{},
-		&models.Parroquia{},
-	); err != nil {
-		log.Fatal("Migration failed:", err)
+
+	fmt.Println("🚀 Iniciando migraciones...")
+	
+	// Lista de modelos con nombres descriptivos
+	modelsToMigrate := []struct {
+		Model interface{}
+		Name  string
+	}{
+		{&models.Usuario{}, "Usuario"},
+		{&models.Estado{}, "Estado"},
+		{&models.Municipio{}, "Municipio"},
+		{&models.Parroquia{}, "Parroquia"},
+		{&models.Agencia{}, "Agencia"},
+		{&models.EnviosStatus{}, "EnviosStatus"},
+		{&models.Envio{}, "Envio"},
 	}
-	log.Println("Migration completed successfully!")
+
+	// Migrar cada modelo individualmente con logging
+	for _, modelInfo := range modelsToMigrate {
+		fmt.Printf("📦 Migrando modelo: %s\n", modelInfo.Name)
+		if err := db.AutoMigrate(modelInfo.Model); err != nil {
+			log.Printf("❌ Error migrando %s: %v", modelInfo.Name, err)
+			log.Fatal("Migration failed for:", modelInfo.Name)
+		} else {
+			fmt.Printf("✅ Migración exitosa: %s\n", modelInfo.Name)
+		}
+	}
+
+	fmt.Println("🎉 ¡Todas las migraciones completadas exitosamente!")
 } 
