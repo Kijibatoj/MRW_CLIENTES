@@ -46,9 +46,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
   bool? _resguardo = false;
-  String? _destinatarioAgencia;
-  String? _destinatarioPoblacion;
-  String? _destinatarioParroquia;
+  
   final TextEditingController _destinatarioContenidoController =
       TextEditingController();
   final TextEditingController _destinatarioPesoController =
@@ -1035,8 +1033,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       body: jsonEncode(envioData),
     );
 
-    print('Response status: ${response.statusCode}');
-    print('Response body: ${response.body}');
+    
 
     if (response.statusCode == 201) {
       _mostrarConfirmacion(context);

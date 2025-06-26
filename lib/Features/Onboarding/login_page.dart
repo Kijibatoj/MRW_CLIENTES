@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'register_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../core/register/register_cubit.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 import '../../core/login/login_cubit.dart';
 import '../../core/utils/responsive_utils.dart';
 
@@ -31,134 +28,102 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = ResponsiveUtils.isMobile(context);
     final mainColor = const Color(0xFF413D60);
-    final accentColor = Colors.red;
+    final accentColor = Colors.redAccent;
 
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
+      resizeToAvoidBottomInset: false,
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Stack(
           children: [
-            // Background circles
-            Positioned(
-              top: -80,
-              left: -80,
+            // Gradient background with soft curves
+            Positioned.fill(
               child: Container(
-                width: 200,
-                height: 200,
                 decoration: BoxDecoration(
-                  color: mainColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Positioned(
-              top: -60,
-              right: -60,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.9),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -60,
-              right: -60,
-              child: Container(
-                width: 160,
-                height: 160,
-                decoration: BoxDecoration(
-                  color: accentColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -50,
-              left: -40,
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: mainColor.withOpacity(0.85),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            // Main content
-            ResponsiveUtils.responsiveCenter(
-              context: context,
-              child: SingleChildScrollView(
-                padding: ResponsiveUtils.getResponsivePadding(context),
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Colors.white, Colors.grey.shade200],
                   ),
+                ),
+              ),
+            ),
+
+            // Soft floating circles
+            ..._buildFloatingCircles(mainColor, accentColor),
+
+            // Main content
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 40),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Logo
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.only(bottom: isMobile ? 24 : 32),
                         child: Image.asset(
                           'assets/MRWLOGO.png',
-                          width: ResponsiveUtils.isMobile(context) ? 180 : 220,
+                          width: isMobile ? 180 : 240,
+                          height: isMobile ? 100 : 120,
                           fit: BoxFit.contain,
                         ),
                       ),
-                      SizedBox(
-                        height: ResponsiveUtils.getResponsiveSpacing(context),
-                      ),
+
+                      // Title
                       Text(
-                        'Iniciar sesión',
+                        'Bienvenido',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
-                            32,
+                            isMobile ? 28 : 32,
                           ),
                           fontWeight: FontWeight.bold,
                           color: mainColor,
                         ),
                       ),
-                      SizedBox(
-                        height:
-                            ResponsiveUtils.getResponsiveSpacing(context) * 2,
+                      SizedBox(height: 8),
+                      Text(
+                        'Inicia sesión para continuar',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: isMobile ? 16 : 14,
+                          color: Colors.grey[700],
+                        ),
                       ),
-                      // Form
-                      Form(
-                        key: _formKey,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 18,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(32),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.07),
-                                blurRadius: 16,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
+
+                      SizedBox(height: isMobile ? 32 : 40),
+
+                      // Form card
+                      Container(
+                        padding: EdgeInsets.all(isMobile ? 24 : 32),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.95),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Form(
+                          key: _formKey,
                           child: Column(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              TextFormField(
+                              // Email field
+                              _buildInputField(
+                                context,
                                 controller: _emailController,
-                                decoration: const InputDecoration(
-                                  prefixIcon: Icon(Icons.person_outline),
-                                  labelText: 'Correo electrónico',
-                                  border: InputBorder.none,
-                                ),
+                                label: 'Correo electrónico',
+                                icon: Icons.person_outline,
                                 keyboardType: TextInputType.emailAddress,
                                 validator: (v) {
                                   if (v == null || v.isEmpty)
@@ -167,175 +132,200 @@ class _LoginPageState extends State<LoginPage> {
                                     r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
                                   );
                                   if (!emailRegex.hasMatch(v))
-                                    return 'Correo electrónico inválido';
+                                    return 'Correo inválido';
                                   return null;
                                 },
                               ),
-                              const Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: Color(0xFFF0F0F0),
-                              ),
-                              TextFormField(
+
+                              SizedBox(height: isMobile ? 20 : 16),
+
+                              // Password field
+                              _buildInputField(
+                                context,
                                 controller: _passwordController,
-                                decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  labelText: 'Contraseña',
-                                  border: InputBorder.none,
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                    ),
-                                    onPressed:
-                                        () => setState(
-                                          () =>
-                                              _obscurePassword =
-                                                  !_obscurePassword,
-                                        ),
-                                  ),
-                                ),
+                                label: 'Contraseña',
+                                icon: Icons.lock_outline,
                                 obscureText: _obscurePassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                  ),
+                                  onPressed:
+                                      () => setState(
+                                        () =>
+                                            _obscurePassword =
+                                                !_obscurePassword,
+                                      ),
+                                ),
                                 validator: (v) {
                                   if (v == null || v.isEmpty)
                                     return 'Campo requerido';
                                   if (v.length < 6)
-                                    return 'La contraseña debe tener al menos 6 caracteres';
+                                    return 'Mínimo 6 caracteres';
                                   return null;
                                 },
                               ),
-                              const SizedBox(height: 8),
-                              if (_error != null) ...[
-                                Text(
-                                  _error!,
-                                  style: const TextStyle(color: Colors.red),
+
+                              if (_error != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  child: Text(
+                                    _error!,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontSize: 14,
+                                    ),
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                              ],
-                              Row(
-                                children: [
-                                  const Spacer(),
-                                  Container(
+
+                              SizedBox(height: isMobile ? 24 : 20),
+
+                              // Login button
+                              BlocConsumer<LoginCubit, LoginState>(
+                                listener: (context, state) async {
+                                  if (state is LoginSuccess) {
+                                    setState(() => _error = null);
+                                    final userData = state.response['usuario'];
+                                    final prefs =
+                                        await SharedPreferences.getInstance();
+                                    await prefs.setString(
+                                      'user_name',
+                                      userData['nombre'] ?? '',
+                                    );
+                                    await prefs.setString(
+                                      'documento',
+                                      userData['documento'] ?? '',
+                                    );
+                                    await prefs.setString(
+                                      'telefono',
+                                      userData['telefono'] ?? '',
+                                    );
+                                    await prefs.setString(
+                                      'user_email',
+                                      userData['correo'] ?? '',
+                                    );
+                                    await prefs.setString(
+                                      'ciudad',
+                                      userData['ciudad'] ?? '',
+                                    );
+                                    Navigator.of(
+                                      context,
+                                    ).pushReplacementNamed('/home');
+                                  } else if (state is LoginError) {
+                                    setState(() => _error = state.message);
+                                  }
+                                },
+                                builder: (context, state) {
+                                  final isLoading = state is LoginLoading;
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 300),
                                     decoration: BoxDecoration(
-                                      color: mainColor,
-                                      shape: BoxShape.circle,
+                                      color:
+                                          isLoading
+                                              ? accentColor.withOpacity(0.7)
+                                              : accentColor,
+                                      borderRadius: BorderRadius.circular(30),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: mainColor.withOpacity(0.18),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
+                                          color: accentColor.withOpacity(0.3),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
                                         ),
                                       ],
                                     ),
-                                    child: BlocConsumer<LoginCubit, LoginState>(
-                                      listener: (context, state) async {
-                                        if (state is LoginSuccess) {
-                                          setState(() => _error = null);
-
-                                          // Guardar datos del usuario para el formulario de envíos
-                                          final userData =
-                                              state.response['usuario'];
-                                          final prefs =
-                                              await SharedPreferences.getInstance();
-
-                                          await prefs.setString(
-                                            'user_name',
-                                            userData['nombre'] ?? '',
-                                          );
-                                          await prefs.setString(
-                                            'documento',
-                                            userData['documento'] ?? '',
-                                          );
-                                          await prefs.setString(
-                                            'telefono',
-                                            userData['telefono'] ?? '',
-                                          );
-                                          await prefs.setString(
-                                            'user_email',
-                                            userData['correo'] ?? '',
-                                          );
-                                          await prefs.setString(
-                                            'ciudad',
-                                            userData['ciudad'] ?? '',
-                                          );
-
-                                          Navigator.of(
-                                            context,
-                                          ).pushReplacementNamed('/home');
-                                        } else if (state is LoginError) {
-                                          setState(
-                                            () => _error = state.message,
-                                          );
-                                        }
-                                      },
-                                      builder: (context, state) {
-                                        final isLoading = state is LoginLoading;
-                                        return IconButton(
-                                          icon:
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap:
+                                            isLoading
+                                                ? null
+                                                : () {
+                                                  if (_formKey.currentState!
+                                                      .validate()) {
+                                                    setState(
+                                                      () => _error = null,
+                                                    );
+                                                    final data = {
+                                                      'correo':
+                                                          _emailController.text
+                                                              .trim(),
+                                                      'contrasena':
+                                                          _passwordController
+                                                              .text,
+                                                    };
+                                                    context
+                                                        .read<LoginCubit>()
+                                                        .loginUser(data);
+                                                  }
+                                                },
+                                        borderRadius: BorderRadius.circular(30),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: isMobile ? 16 : 14,
+                                            horizontal: 24,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child:
                                               isLoading
-                                                  ? const SizedBox(
-                                                    width: 22,
-                                                    height: 22,
+                                                  ? SizedBox(
+                                                    width: 20,
+                                                    height: 20,
                                                     child:
                                                         CircularProgressIndicator(
                                                           strokeWidth: 2,
                                                           color: Colors.white,
                                                         ),
                                                   )
-                                                  : const Icon(
-                                                    Icons.arrow_forward,
-                                                    color: Colors.white,
+                                                  : Text(
+                                                    'Entrar',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize:
+                                                          isMobile ? 16 : 14,
+                                                    ),
                                                   ),
-                                          onPressed:
-                                              isLoading
-                                                  ? null
-                                                  : () {
-                                                    if (_formKey.currentState!
-                                                        .validate()) {
-                                                      setState(
-                                                        () => _error = null,
-                                                      );
-                                                      final data = {
-                                                        'correo':
-                                                            _emailController
-                                                                .text
-                                                                .trim(),
-                                                        'contrasena':
-                                                            _passwordController
-                                                                .text,
-                                                      };
-                                                      context
-                                                          .read<LoginCubit>()
-                                                          .loginUser(data);
-                                                    }
-                                                  },
-                                          tooltip: 'Entrar',
-                                        );
-                                      },
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TextButton(
-                            onPressed: _goToRegister,
-                            style: TextButton.styleFrom(
-                              foregroundColor: accentColor,
-                              textStyle: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            child: const Text('Register'),
-                          ),
-                        ],
+
+                      SizedBox(height: isMobile ? 24 : 18),
+
+                      // Register Button
+                      TextButton(
+                        onPressed: _goToRegister,
+                        style: TextButton.styleFrom(
+                          foregroundColor: mainColor,
+                          textStyle: TextStyle(fontSize: isMobile ? 16 : 14),
+                        ),
+                        child: const Text('¿No tienes cuenta? Regístrate'),
+                      ),
+
+                      SizedBox(height: 12),
+
+                      // Onboarding Button
+                      TextButton(
+                        onPressed:
+                            () =>
+                                Navigator.of(context).pushNamed('/onboarding'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: mainColor.withOpacity(0.6),
+                          textStyle: TextStyle(fontSize: isMobile ? 14 : 12),
+                        ),
+                        child: const Text('Ver tutorial'),
                       ),
                     ],
                   ),
@@ -345,6 +335,95 @@ class _LoginPageState extends State<LoginPage> {
           ],
         ),
       ),
+    );
+  }
+
+  List<Widget> _buildFloatingCircles(Color mainColor, Color accentColor) {
+    return [
+      Positioned(
+        top: -60,
+        left: -40,
+        child: Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            color: mainColor.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+      Positioned(
+        top: -40,
+        right: -30,
+        child: Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: accentColor.withOpacity(0.08),
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+      Positioned(
+        bottom: -50,
+        left: -30,
+        child: Container(
+          width: 100,
+          height: 100,
+          decoration: BoxDecoration(
+            color: mainColor.withOpacity(0.08),
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+      Positioned(
+        bottom: -60,
+        right: -50,
+        child: Container(
+          width: 140,
+          height: 140,
+          decoration: BoxDecoration(
+                        color: accentColor.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildInputField(
+    BuildContext context, {
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+    bool obscureText = false,
+    Widget? suffixIcon,
+    FormFieldValidator<String>? validator,
+  }) {
+    final isMobile = ResponsiveUtils.isMobile(context);
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      obscureText: obscureText,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: Theme.of(context).primaryColor),
+        suffixIcon: suffixIcon,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        filled: true,
+        fillColor: Colors.grey.shade200,
+        contentPadding: EdgeInsets.symmetric(
+          vertical: isMobile ? 16 : 12,
+          horizontal: 16,
+        ),
+        labelStyle: TextStyle(color: Colors.grey[600]),
+      ),
+      style: TextStyle(fontSize: isMobile ? 16 : 14),
     );
   }
 }

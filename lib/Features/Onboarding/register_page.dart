@@ -35,7 +35,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   DateTime? _selectedBirthdate;
   final Debouncer<String> _addressDebouncer = Debouncer<String>(
-    Duration(milliseconds: 500),
+    const Duration(milliseconds: 500),
     initialValue: "",
     onChanged: (_) {},
   );
@@ -43,8 +43,6 @@ class _RegisterPageState extends State<RegisterPage> {
   LatLng? _selectedLocation;
   bool _initializedFromArgs = false;
   int _currentStep = 0;
-  bool _loading = false;
-  String? _error;
   late final PageController _pageController;
 
   @override
@@ -77,6 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _pageController.dispose();
     _addressDebouncer.cancel();
     _nameController.dispose();
+    _lastnameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _addressController.dispose();
@@ -97,13 +96,17 @@ class _RegisterPageState extends State<RegisterPage> {
       headers: {"User-Agent": "FlutterApp/1.0"},
     );
     if (response.statusCode == 200) {
-      setState(() {
-        _addressSuggestions = json.decode(response.body);
-      });
+      if (mounted) {
+        setState(() {
+          _addressSuggestions = json.decode(response.body);
+        });
+      }
     } else {
-      setState(() {
-        _addressSuggestions = [];
-      });
+      if (mounted) {
+        setState(() {
+          _addressSuggestions = [];
+        });
+      }
     }
   }
 
@@ -114,6 +117,7 @@ class _RegisterPageState extends State<RegisterPage> {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Permiso de ubicación denegado.')),
         );
@@ -123,19 +127,19 @@ class _RegisterPageState extends State<RegisterPage> {
     Position position = await Geolocator.getCurrentPosition(
       desiredAccuracy: LocationAccuracy.high,
     );
+    if (!mounted) return;
     LatLng initialPosition = LatLng(position.latitude, position.longitude);
-    final picked =
-        await Navigator.pushNamed(
-              context,
-              '/mapPicker',
-              arguments: {'initialPosition': initialPosition},
-            )
-            as LatLng?;
+    final picked = await Navigator.pushNamed(
+      context,
+      '/mapPicker',
+      arguments: {'initialPosition': initialPosition},
+    ) as LatLng?;
     if (picked != null) {
-      setState(() {
-        _selectedLocation = picked;
-      });
-      // Obtener dirección legible
+      if (mounted) {
+        setState(() {
+          _selectedLocation = picked;
+        });
+      }
       final url =
           "https://nominatim.openstreetmap.org/reverse?lat=${picked.latitude}&lon=${picked.longitude}&format=json";
       final response = await http.get(
@@ -144,16 +148,20 @@ class _RegisterPageState extends State<RegisterPage> {
       );
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        setState(() {
-          _addressController.text =
-              data['display_name'] ?? "${picked.latitude}, ${picked.longitude}";
-          _addressSuggestions = [];
-        });
+        if (mounted) {
+          setState(() {
+            _addressController.text =
+                data['display_name'] ?? "${picked.latitude}, ${picked.longitude}";
+            _addressSuggestions = [];
+          });
+        }
       } else {
-        setState(() {
-          _addressController.text = "${picked.latitude}, ${picked.longitude}";
-          _addressSuggestions = [];
-        });
+        if (mounted) {
+          setState(() {
+            _addressController.text = "${picked.latitude}, ${picked.longitude}";
+            _addressSuggestions = [];
+          });
+        }
       }
     }
   }
@@ -172,7 +180,7 @@ class _RegisterPageState extends State<RegisterPage> {
     if (_formKeyStep1.currentState!.validate()) {
       setState(() => _currentStep = 1);
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 350),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.ease,
       );
     }
@@ -181,7 +189,7 @@ class _RegisterPageState extends State<RegisterPage> {
   void _prevStep() {
     setState(() => _currentStep = 0);
     _pageController.previousPage(
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 200),
       curve: Curves.ease,
     );
   }
@@ -189,61 +197,56 @@ class _RegisterPageState extends State<RegisterPage> {
   void _goToLogin() {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder:
-            (context, animation, secondaryAnimation) => const LoginPage(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(-1.0, 0.0);
           const end = Offset.zero;
           const curve = Curves.easeInOutCubic;
-          var tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
+          var tween =
+              Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
           return SlideTransition(
             position: animation.drive(tween),
             child: child,
           );
         },
-        transitionDuration: const Duration(milliseconds: 500),
       ),
     );
   }
 
-  void _submitRegister(BuildContext context, RegisterState state) {
+  void _submitRegister(BuildContext context, RegisterState state) async {
     if (_formKeyStep2.currentState!.validate()) {
-      final data = {
-        "nombre": _nameController.text,
-        "apellido": _lastnameController.text,
-        "correo": _emailController.text,
-        "contrasena": _passwordController.text,
-        "telefono": _phoneController.text,
-        "direccion": _addressController.text,
-        "fechaNacimiento": _birthdateController.text,
-        "genero": _genderController.text,
-        "documento": _documentController.text,
-        "tipoDocumento": _docTypeController.text,
-        "rol": "usuario",
+      final userData = {
+        'nombre': _nameController.text,
+        'apellido': _lastnameController.text,
+        'correo': _emailController.text,
+        'contrasena': _passwordController.text,
+        'documento': '${_docTypeController.text}-${_documentController.text}',
+        'telefono': _phoneController.text,
+        'genero': _genderController.text,
+        'fecha_nacimiento': _birthdateController.text,
+        'direccion': _addressController.text,
       };
-      context.read<RegisterCubit>().registerUser(data);
+      context.read<RegisterCubit>().registerUser(userData);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<RegisterCubit, RegisterState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is RegisterSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Usuario creado exitosamente')),
-          );
-          Navigator.of(
-            context,
-            rootNavigator: true,
-          ).pushReplacementNamed('/home');
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('Registro exitoso')));
+          await _registerUser();
+          if (mounted) {
+            Navigator.of(context).pushReplacementNamed('/home');
+          }
         } else if (state is RegisterError) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.message)));
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.message)));
         }
       },
       builder: (context, state) {
@@ -252,201 +255,97 @@ class _RegisterPageState extends State<RegisterPage> {
         final spacing = ResponsiveUtils.getResponsiveSpacing(context);
         final isMobile = ResponsiveUtils.isMobile(context);
 
+        Widget buildFormContent() {
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_currentStep == 1)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.red),
+                    onPressed: _prevStep,
+                    tooltip: 'Atrás',
+                  ),
+                ),
+              Center(
+                child: Image.asset(
+                  'assets/MRWLOGO.png',
+                  width: 120,
+                  height: 120,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: Text(
+                  'Registro',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: mainColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    _buildStep1Form(mainColor, accentColor, spacing, isMobile),
+                    _buildStep2Form(
+                        mainColor, accentColor, spacing, isMobile, state),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: _goToLogin,
+                      child: Text(
+                        '¿Ya tienes cuenta? Iniciar Sesión',
+                        style: TextStyle(
+                          color: accentColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+
         return Scaffold(
           backgroundColor: Colors.white,
           body: GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             child: Stack(
               children: [
-                // Círculo superior izquierdo (azul)
-                Positioned(
-                  top: -80,
-                  left: -80,
-                  child: Container(
-                    width: 200,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: mainColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo superior central (azul más pequeño)
-                Positioned(
-                  top: -40,
-                  left: 80,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: mainColor.withOpacity(0.8),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo superior derecho (rojo)
-                Positioned(
-                  top: -60,
-                  right: -60,
-                  child: Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: accentColor.withOpacity(0.9),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo inferior derecho (rojo)
-                Positioned(
-                  bottom: -60,
-                  right: -60,
-                  child: Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(
-                      color: accentColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo inferior central (azul más pequeño)
-                Positioned(
-                  bottom: -30,
-                  right: 80,
-                  child: Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: mainColor.withOpacity(0.7),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo inferior izquierdo (azul)
-                Positioned(
-                  bottom: -50,
-                  left: -40,
-                  child: Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: mainColor.withOpacity(0.85),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo lateral izquierdo (rojo pequeño)
-                Positioned(
-                  top: 180,
-                  left: -30,
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: accentColor.withOpacity(0.7),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Círculo lateral derecho (azul pequeño)
-                Positioned(
-                  top: 220,
-                  right: -25,
-                  child: Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: mainColor.withOpacity(0.6),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Contenido principal
+                // Decorative circles
+                Positioned(top: -80, left: -80, child: Container(width: 200, height: 200, decoration: BoxDecoration(color: mainColor, shape: BoxShape.circle))),
+                Positioned(top: -40, left: 80, child: Container(width: 80, height: 80, decoration: BoxDecoration(color: mainColor.withOpacity(0.8), shape: BoxShape.circle))),
+                Positioned(top: -60, right: -60, child: Container(width: 120, height: 120, decoration: BoxDecoration(color: accentColor.withOpacity(0.9), shape: BoxShape.circle))),
+                Positioned(bottom: -60, right: -60, child: Container(width: 160, height: 160, decoration: BoxDecoration(color: accentColor, shape: BoxShape.circle))),
+                Positioned(bottom: -30, right: 80, child: Container(width: 70, height: 70, decoration: BoxDecoration(color: mainColor.withOpacity(0.7), shape: BoxShape.circle))),
+                Positioned(bottom: -50, left: -40, child: Container(width: 100, height: 100, decoration: BoxDecoration(color: mainColor.withOpacity(0.85), shape: BoxShape.circle))),
+                Positioned(top: 180, left: -30, child: Container(width: 60, height: 60, decoration: BoxDecoration(color: accentColor.withOpacity(0.7), shape: BoxShape.circle))),
+                Positioned(top: 220, right: -25, child: Container(width: 50, height: 50, decoration: BoxDecoration(color: mainColor.withOpacity(0.6), shape: BoxShape.circle))),
+                
                 SafeArea(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24.0,
-                      vertical: 16.0,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Botón de retroceso solo en el segundo paso
-                        if (_currentStep == 1)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.arrow_back,
-                                color: Colors.red,
-                              ),
-                              onPressed: _prevStep,
-                              tooltip: 'Atrás',
-                            ),
-                          ),
-                        Center(
-                          child: Image.asset(
-                            'assets/MRWLOGO.png',
-                            width: 150,
-                            height: 150,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Center(
-                          child: Text(
-                            'Registro',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: mainColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.6,
-                          child: PageView(
-                            controller: _pageController,
-                            physics: const NeverScrollableScrollPhysics(),
-                            children: [
-                              _buildStep1Form(
-                                mainColor,
-                                accentColor,
-                                spacing,
-                                isMobile,
-                              ),
-                              _buildStep2Form(
-                                mainColor,
-                                accentColor,
-                                spacing,
-                                isMobile,
-                                state,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              TextButton(
-                                onPressed: _goToLogin,
-                                child: Text(
-                                  'Iniciar Sesión',
-                                  style: TextStyle(
-                                    color: accentColor,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 550),
+                        child: buildFormContent(),
+                      ),
                     ),
                   ),
                 ),
@@ -465,14 +364,15 @@ class _RegisterPageState extends State<RegisterPage> {
     bool isMobile,
   ) {
     return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Container(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withAlpha(25),
               blurRadius: 10,
               offset: const Offset(0, 5),
             ),
@@ -488,18 +388,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 controller: _nameController,
                 label: 'Nombre',
                 icon: Icons.person,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
                 controller: _lastnameController,
                 label: 'Apellido',
                 icon: Icons.person_outline,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
@@ -507,9 +405,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 label: 'Teléfono',
                 icon: Icons.phone,
                 keyboardType: TextInputType.phone,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu teléfono' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu teléfono' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
@@ -520,7 +417,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 onTap: () async {
                   final picked = await showDatePicker(
                     context: context,
-                    initialDate: DateTime(2000, 1, 1),
+                    initialDate: _selectedBirthdate ?? DateTime(2000, 1, 1),
                     firstDate: DateTime(1900),
                     lastDate: DateTime.now(),
                   );
@@ -532,18 +429,15 @@ class _RegisterPageState extends State<RegisterPage> {
                     });
                   }
                 },
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true
-                            ? 'Selecciona tu fecha de nacimiento'
-                            : null,
+                validator: (value) => value?.isEmpty ?? true
+                    ? 'Selecciona tu fecha de nacimiento'
+                    : null,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value:
-                    _genderController.text.isNotEmpty
-                        ? _genderController.text
-                        : null,
+                value: _genderController.text.isNotEmpty
+                    ? _genderController.text
+                    : null,
                 decoration: InputDecoration(
                   labelText: 'Género',
                   prefixIcon: Icon(Icons.wc, color: accentColor),
@@ -560,10 +454,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   DropdownMenuItem(value: 'M', child: Text('Masculino')),
                   DropdownMenuItem(value: 'F', child: Text('Femenino')),
                 ],
-                onChanged:
-                    (val) => setState(() => _genderController.text = val ?? ''),
-                validator:
-                    (value) => value == null ? 'Selecciona tu género' : null,
+                onChanged: (val) =>
+                    setState(() => _genderController.text = val ?? ''),
+                validator: (value) =>
+                    value == null ? 'Selecciona tu género' : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -595,6 +489,7 @@ class _RegisterPageState extends State<RegisterPage> {
     RegisterState state,
   ) {
     return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -602,7 +497,7 @@ class _RegisterPageState extends State<RegisterPage> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withAlpha(25),
               blurRadius: 10,
               offset: const Offset(0, 5),
             ),
@@ -617,12 +512,11 @@ class _RegisterPageState extends State<RegisterPage> {
               Row(
                 children: [
                   Flexible(
-                    flex: 4,
+                    flex: 3,
                     child: DropdownButtonFormField<String>(
                       value: _docTypeController.text,
                       decoration: InputDecoration(
                         labelText: 'Tipo',
-                        prefixIcon: Icon(Icons.badge, color: accentColor),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(color: accentColor),
@@ -632,33 +526,29 @@ class _RegisterPageState extends State<RegisterPage> {
                           borderSide: BorderSide(color: accentColor),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 0,
+                          horizontal: 12,
+                          vertical: 16,
                         ),
                       ),
                       items: const [
                         DropdownMenuItem(value: 'V', child: Text('V')),
                         DropdownMenuItem(value: 'E', child: Text('E')),
                       ],
-                      onChanged:
-                          (val) => setState(
-                            () => _docTypeController.text = val ?? 'V',
-                          ),
+                      onChanged: (val) => setState(
+                        () => _docTypeController.text = val ?? 'V',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    flex: 5,
+                    flex: 7,
                     child: _buildTextFormField(
                       controller: _documentController,
-                      label: 'Cédula',
-                      icon: Icons.credit_card,
+                      label: 'Documento',
+                      icon: Icons.badge,
                       keyboardType: TextInputType.number,
-                      validator:
-                          (value) =>
-                              value?.isEmpty ?? true
-                                  ? 'Ingresa tu cédula'
-                                  : null,
+                      validator: (value) =>
+                          value?.isEmpty ?? true ? 'Ingresa tu documento' : null,
                     ),
                   ),
                 ],
@@ -669,9 +559,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 label: 'Correo electrónico',
                 icon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu correo' : null,
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Ingresa tu correo';
+                  if (!RegExp(
+                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                  ).hasMatch(value!)) return 'Correo inválido';
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
@@ -684,13 +578,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     _obscurePassword ? Icons.visibility_off : Icons.visibility,
                     color: accentColor,
                   ),
-                  onPressed:
-                      () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu contraseña' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu contraseña' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
@@ -698,9 +590,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 label: 'Dirección',
                 icon: Icons.location_on,
                 maxLines: 2,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
                 suffixIcon: IconButton(
                   icon: Icon(Icons.map, color: accentColor),
                   onPressed: _openMapPicker,
@@ -708,10 +599,11 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               if (_addressSuggestions.isNotEmpty)
                 Container(
-                  constraints: BoxConstraints(maxHeight: 200),
+                  constraints: const BoxConstraints(maxHeight: 150),
                   margin: const EdgeInsets.only(top: 8),
                   decoration: BoxDecoration(
-                    border: Border.all(color: accentColor),
+                    color: Colors.white,
+                                        border: Border.all(color: accentColor.withAlpha(128)),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: ListView.builder(
@@ -729,6 +621,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             _addressController.text = item['display_name'];
                             _addressSuggestions = [];
                           });
+                          FocusScope.of(context).unfocus();
                         },
                       );
                     },
@@ -736,10 +629,9 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed:
-                    state is RegisterLoading
-                        ? null
-                        : () => _submitRegister(context, state),
+                onPressed: state is RegisterLoading
+                    ? null
+                    : () => _submitRegister(context, state),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: mainColor,
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -747,22 +639,21 @@ class _RegisterPageState extends State<RegisterPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child:
-                    state is RegisterLoading
-                        ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
+                child: state is RegisterLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
                           ),
-                        )
-                        : const Text(
-                          'Registrarse',
-                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
+                      )
+                    : const Text(
+                        'Registrarse',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
               ),
             ],
           ),
@@ -819,37 +710,6 @@ class _RegisterPageState extends State<RegisterPage> {
         fillColor: Colors.white,
       ),
       validator: validator,
-    );
-  }
-
-  Widget _buildSocialButton({
-    required VoidCallback onTap,
-    required String imagePath,
-    required bool isMobile,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: isMobile ? 44 : 48,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Image.asset(
-            imagePath,
-            height: isMobile ? 24 : 28,
-            fit: BoxFit.contain,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:mrw_app_clientes/Features/SplashScreen/SplashScreen.dart';
+import 'package:mrw_app_clientes/Features/SplashScreen/splash_screen.dart';
 import 'Features/Onboarding/onboarding_splash.dart';
 import 'Features/Onboarding/register_page.dart';
 import 'Features/Home/home_page.dart';
-import 'Features/Envios/formEnvios.dart';
-import 'Features/Tracking.dart';
+import 'Features/Envios/form_envios.dart';
+import 'Features/tracking.dart';
 import 'core/utils/responsive_utils.dart';
 import 'Features/Onboarding/map_picker_screen.dart';
 import 'package:latlong2/latlong.dart';

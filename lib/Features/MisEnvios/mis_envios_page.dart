@@ -396,7 +396,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
                             ),
                             shadowColor: const Color(
                               0xFF413D60,
-                            ).withOpacity(0.25),
+                                                        ).withAlpha(64),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Row(

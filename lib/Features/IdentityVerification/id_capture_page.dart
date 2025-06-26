@@ -284,7 +284,7 @@ class _IdCapturePageState extends State<IdCapturePage> {
                         color: Colors.white,
                         shadows: [
                           Shadow(
-                            color: Colors.black.withOpacity(0.5),
+                                                        color: Colors.black.withAlpha(128),
                             blurRadius: 5,
                           ),
                         ],

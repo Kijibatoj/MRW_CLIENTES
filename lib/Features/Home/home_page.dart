@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/responsive_utils.dart';
-import '../Onboarding/register_page.dart'; // Para WaveClipper
+import '../../core/utils/auth_utils.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -18,11 +18,25 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
-    _loadUserName();
+    _checkOnboardingAndLoadUser();
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
     )..repeat(reverse: true);
+  }
+
+  Future<void> _checkOnboardingAndLoadUser() async {
+    final seen = await AuthUtils.isOnboardingSeen();
+    if (!seen) {
+      if (mounted) {
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).pushReplacementNamed('/onboarding');
+        return;
+      }
+    }
+    await _loadUserName();
   }
 
   @override
@@ -40,11 +54,10 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _logout() async {
     if (mounted) {
-      // Limpiar toda la sesión del usuario
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear(); // Esto elimina todos los datos guardados
+      // Limpiar toda la sesión del usuario usando AuthUtils
+      await AuthUtils.clearAuthData();
 
-      Navigator.of(context, rootNavigator: true).pushReplacementNamed('/');
+      Navigator.of(context, rootNavigator: true).pushReplacementNamed('/login');
     }
   }
 
@@ -164,7 +177,6 @@ class _HomePageState extends State<HomePage>
                     // Menú responsive
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final isWide = constraints.maxWidth > 600;
                         final optionCards = [
                           _HomeOptionCard(
                             icon: Icons.local_shipping,
@@ -177,11 +189,20 @@ class _HomePageState extends State<HomePage>
                           ),
                           _HomeOptionCard(
                             icon: Icons.location_on,
-                            label: 'Tracking de Envíos',
+                            label: 'Buscar Tracking',
                             color: mainRed,
                             textColor: mainBlue,
                             onTap: () {
                               Navigator.of(context).pushNamed('/tracking');
+                            },
+                          ),
+                          _HomeOptionCard(
+                            icon: Icons.history,
+                            label: 'Envios precargados',
+                            color: mainRed,
+                            textColor: mainBlue,
+                            onTap: () {
+                              Navigator.of(context).pushNamed('/misEnvios');
                             },
                           ),
                           _HomeOptionCard(
@@ -194,27 +215,36 @@ class _HomePageState extends State<HomePage>
                             },
                           ),
                           _HomeOptionCard(
-                            icon: Icons.history,
-                            label: 'Envios',
+                            icon: Icons.store,
+                            label: 'Buscar Agencia',
                             color: mainRed,
                             textColor: mainBlue,
                             onTap: () {
-                              Navigator.of(context).pushNamed('/misEnvios');
+                              Navigator.of(context).pushNamed('/agencias');
+                            },
+                          ),
+                          _HomeOptionCard(
+                            icon: Icons.contact_support,
+                            label: 'Contactar MRW',
+                            color: mainRed,
+                            textColor: mainBlue,
+                            onTap: () {
+                              Navigator.of(context).pushNamed('/contacto');
                             },
                           ),
                         ];
                         if (ResponsiveUtils.isDesktop(context)) {
-                          // Desktop: Grid 2x2 centrado
+                          // Desktop: Grid 3x2 centrado para mostrar todas las opciones
                           return ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: 600),
+                            constraints: BoxConstraints(maxWidth: 700),
                             child: GridView.count(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 2,
+                              crossAxisCount: 3,
                               crossAxisSpacing: spacing * 2,
                               mainAxisSpacing: spacing * 2,
-                              childAspectRatio: 1.2,
-                              children: optionCards.take(4).toList(),
+                              childAspectRatio: 1.1,
+                              children: optionCards,
                             ),
                           );
                         } else if (ResponsiveUtils.isTablet(context)) {
@@ -225,28 +255,26 @@ class _HomePageState extends State<HomePage>
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children:
-                                    optionCards
-                                        .map(
-                                          (card) => Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8.0,
-                                            ),
-                                            child: SizedBox(
-                                              width: 140,
-                                              height: 140,
-                                              child: card,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
+                                children: optionCards
+                                    .map(
+                                      (card) => Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8.0,
+                                        ),
+                                        child: SizedBox(
+                                          width: 140,
+                                          height: 140,
+                                          child: card,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
                               ),
                             ),
                           );
                         } else {
-                          // Móvil: grid vertical
-                          return SizedBox(
-                            height: MediaQuery.of(context).size.height * 0.45,
+                          // Móvil: grid vertical, muestra todas las opciones
+                          return Expanded(
                             child: GridView.count(
                               shrinkWrap: true,
                               physics: const AlwaysScrollableScrollPhysics(),
@@ -306,7 +334,7 @@ class _HomeOptionCard extends StatelessWidget {
               offset: const Offset(0, 4),
             ),
           ],
-          border: Border.all(color: color.withOpacity(0.18), width: 2),
+                    border: Border.all(color: color.withAlpha(46), width: 2),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
