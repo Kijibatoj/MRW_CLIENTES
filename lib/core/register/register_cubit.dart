@@ -13,7 +13,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(RegisterLoading());
     final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
     print('API_BASE_URL: ' + apiUrl);
-    final url = Uri.parse('$apiUrl/auth/registrar');
+    final url = Uri.parse('$apiUrl/api/auth/registrar');
     print(url);
     try {
       final response = await http.post(

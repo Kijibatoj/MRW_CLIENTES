@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"time"
@@ -27,6 +28,27 @@ func (ac *AuthController) Registrar(c *gin.Context) {
 		return
 	}
 
+	// Debug: Imprimir fecha recibida
+	fmt.Printf("DEBUG: Fecha recibida: '%s'\n", usuario.FechaNacimiento)
+	
+	// Validar y limpiar fecha_nacimiento
+	if usuario.FechaNacimiento == "" || usuario.FechaNacimiento == " " {
+		fmt.Println("DEBUG: Fecha vacía, asignando 1900-01-01")
+		usuario.FechaNacimiento = "1900-01-01" // Valor por defecto si viene vacío
+	}
+	
+	// Validar formato de fecha si no está vacía
+	if usuario.FechaNacimiento != "1900-01-01" {
+		// Intentar parsear la fecha para validar formato
+		if _, err := time.Parse("2006-01-02", usuario.FechaNacimiento); err != nil {
+			fmt.Printf("DEBUG: Error parseando fecha '%s', usando 1900-01-01\n", usuario.FechaNacimiento)
+			// Si el formato es incorrecto, usar fecha por defecto
+			usuario.FechaNacimiento = "1900-01-01"
+		}
+	}
+	
+	fmt.Printf("DEBUG: Fecha final a insertar: '%s'\n", usuario.FechaNacimiento)
+
 	// Hash de la contraseña
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(usuario.Contrasena), bcrypt.DefaultCost)
 	if err != nil {
@@ -49,6 +71,20 @@ func (ac *AuthController) CrearUsuario(c *gin.Context) {
 	if err := c.ShouldBindJSON(&usuario); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+
+	// Validar y limpiar fecha_nacimiento
+	if usuario.FechaNacimiento == "" || usuario.FechaNacimiento == " " {
+		usuario.FechaNacimiento = "1900-01-01" // Valor por defecto si viene vacío
+	}
+	
+	// Validar formato de fecha si no está vacía
+	if usuario.FechaNacimiento != "1900-01-01" {
+		// Intentar parsear la fecha para validar formato
+		if _, err := time.Parse("2006-01-02", usuario.FechaNacimiento); err != nil {
+			// Si el formato es incorrecto, usar fecha por defecto
+			usuario.FechaNacimiento = "1900-01-01"
+		}
 	}
 
 	// Verifica si el usuario ya existe
@@ -124,4 +160,4 @@ func (ac *AuthController) IniciarSesion(c *gin.Context) {
 			"rol":  usuario.Rol,
 		},
 	})
-} 
+}

@@ -46,7 +46,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
   bool? _resguardo = false;
-  
+
   final TextEditingController _destinatarioContenidoController =
       TextEditingController();
   final TextEditingController _destinatarioPesoController =
@@ -56,13 +56,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   final TextEditingController _destinatarioNroCuponesController =
       TextEditingController();
 
-  // Listas dinámicas para estados, municipios y parroquias
-  List<String> _estados = [];
-  List<String> _municipios = [];
-  List<String> _parroquias = [];
-  String? _selectedEstado;
-  String? _selectedMunicipio;
-  String? _selectedParroquia;
+  // Listas dinámicas para estados, municipios
+  List<Map<String, dynamic>> _estados = [];
+  List<Map<String, dynamic>> _municipios = [];
+  Map<String, dynamic>? _selectedEstado;
+  Map<String, dynamic>? _selectedMunicipio;
+
+  // Campo manual para parroquia
+  final TextEditingController _parroquiaController = TextEditingController();
 
   @override
   void initState() {
@@ -93,7 +94,12 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       if (response.statusCode == 200) {
         final List data = jsonDecode(response.body);
         setState(() {
-          _estados = data.map<String>((e) => e['Nombre'].toString()).toList();
+          _estados =
+              data
+                  .map<Map<String, dynamic>>(
+                    (e) => {'id': e['id'], 'nombre': e['Nombre']},
+                  )
+                  .toList();
         });
         print('Estados cargados: $_estados');
       } else {
@@ -104,13 +110,11 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     }
   }
 
-  Future<void> _fetchMunicipios(String estado) async {
+  Future<void> _fetchMunicipios(int estadoId) async {
     try {
       final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
       final response = await http.get(
-        Uri.parse(
-          '$apiUrl/api/municipios?estado_nombre=${Uri.encodeComponent(estado)}',
-        ),
+        Uri.parse('$apiUrl/api/municipios?estado_id=$estadoId'),
       );
 
       print('Municipios Response Status: ${response.statusCode}');
@@ -120,41 +124,18 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         final List data = jsonDecode(response.body);
         setState(() {
           _municipios =
-              data.map<String>((e) => e['Nombre'].toString()).toList();
+              data
+                  .map<Map<String, dynamic>>(
+                    (e) => {'id': e['id'], 'nombre': e['Nombre']},
+                  )
+                  .toList();
         });
-        print('Municipios cargados para $estado: $_municipios');
+        print('Municipios cargados para estado $estadoId: $_municipios');
       } else {
         print('Error fetching municipios: ${response.statusCode}');
       }
     } catch (e) {
       print('Exception fetching municipios: $e');
-    }
-  }
-
-  Future<void> _fetchParroquias(String municipio) async {
-    try {
-      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-      final response = await http.get(
-        Uri.parse(
-          '$apiUrl/api/parroquias?municipio_nombre=${Uri.encodeComponent(municipio)}',
-        ),
-      );
-
-      print('Parroquias Response Status: ${response.statusCode}');
-      print('Parroquias Response Body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final List data = jsonDecode(response.body);
-        setState(() {
-          _parroquias =
-              data.map<String>((e) => e['Nombre'].toString()).toList();
-        });
-        print('Parroquias cargadas para $municipio: $_parroquias');
-      } else {
-        print('Error fetching parroquias: ${response.statusCode}');
-      }
-    } catch (e) {
-      print('Exception fetching parroquias: $e');
     }
   }
 
@@ -170,6 +151,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     _destinatarioPesoController.dispose();
     _destinatarioMedidaController.dispose();
     _destinatarioNroCuponesController.dispose();
+    _parroquiaController.dispose();
     super.dispose();
   }
 
@@ -562,9 +544,11 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
           _buildResumenItem(
             'Ubicación:',
             [
-              _selectedEstado,
-              _selectedMunicipio,
-              _selectedParroquia,
+              _selectedEstado?['nombre'],
+              _selectedMunicipio?['nombre'],
+              _parroquiaController.text.isNotEmpty
+                  ? _parroquiaController.text
+                  : null,
             ].where((e) => e != null).join(', '),
           ),
           _buildResumenItem(
@@ -782,7 +766,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _selectedEstado ?? 'Seleccionar Estado*',
+                  _selectedEstado?['nombre'] ?? 'Seleccionar Estado*',
                   style: TextStyle(
                     color:
                         _selectedEstado != null
@@ -814,7 +798,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _selectedMunicipio ?? 'Seleccionar Municipio*',
+                    _selectedMunicipio?['nombre'] ?? 'Seleccionar Municipio*',
                     style: TextStyle(
                       color:
                           _selectedMunicipio != null
@@ -834,35 +818,12 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
           ),
         if (_selectedMunicipio != null) ...[
           SizedBox(height: 15),
-          InkWell(
-            onTap: () => _showLocationSelector('parroquia'),
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-              decoration: BoxDecoration(
-                border: Border.all(color: Color(0xFF413D60)),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _selectedParroquia ?? 'Seleccionar Parroquia*',
-                    style: TextStyle(
-                      color:
-                          _selectedParroquia != null
-                              ? Color(0xFF413D60)
-                              : Colors.grey[700],
-                      fontSize: 16,
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: Color(0xFF413D60),
-                  ),
-                ],
-              ),
-            ),
+          _buildTextFormField(
+            controller: _parroquiaController,
+            label: 'Parroquia*',
+            hint: 'Escriba la parroquia',
+            validator:
+                (value) => value?.isEmpty ?? true ? 'Campo requerido' : null,
           ),
         ],
       ],
@@ -870,7 +831,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   }
 
   void _showLocationSelector(String type) {
-    List<String> items = [];
+    List<Map<String, dynamic>> items = [];
     String title = '';
 
     switch (type) {
@@ -882,10 +843,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         items = _municipios;
         title = 'Seleccionar Municipio';
         break;
-      case 'parroquia':
-        items = _parroquias;
-        title = 'Seleccionar Parroquia';
-        break;
     }
 
     Navigator.of(context).push(
@@ -895,30 +852,20 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
               title: title,
               items: items,
               selectedValue:
-                  type == 'estado'
-                      ? _selectedEstado
-                      : type == 'municipio'
-                      ? _selectedMunicipio
-                      : _selectedParroquia,
+                  type == 'estado' ? _selectedEstado : _selectedMunicipio,
               onSelect: (value) {
                 setState(() {
                   switch (type) {
                     case 'estado':
                       _selectedEstado = value;
                       _selectedMunicipio = null;
-                      _selectedParroquia = null;
                       _municipios = [];
-                      _parroquias = [];
-                      if (value != null) _fetchMunicipios(value);
+                      _parroquiaController.clear();
+                      if (value != null) _fetchMunicipios(value['id']);
                       break;
                     case 'municipio':
                       _selectedMunicipio = value;
-                      _selectedParroquia = null;
-                      _parroquias = [];
-                      if (value != null) _fetchParroquias(value);
-                      break;
-                    case 'parroquia':
-                      _selectedParroquia = value;
+                      _parroquiaController.clear();
                       break;
                   }
                 });
@@ -1015,9 +962,10 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       "destinatario_telefono": _destinatarioTelefonoController.text,
       "destinatario_email": _destinatarioEmailController.text,
       "destinatario_direccion": _destinatarioDireccionController.text,
-      "destinatario_estado": _selectedEstado,
-      "destinatario_municipio": _selectedMunicipio,
-      "destinatario_parroquia": _selectedParroquia,
+      "destinatario_estado": _selectedEstado?['nombre'],
+      "destinatario_municipio": _selectedMunicipio?['nombre'],
+      "destinatario_parroquia": _parroquiaController.text,
+      "destinatario_parroquia_id": 8, // ID fijo como solicitaste
       "tipo_entrega": _tipoEntrega,
       "resguardo": _resguardo,
       "contenido": _destinatarioContenidoController.text,
@@ -1032,8 +980,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode(envioData),
     );
-
-    
 
     if (response.statusCode == 201) {
       _mostrarConfirmacion(context);
@@ -1058,9 +1004,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
 class LocationSelectorScreen extends StatefulWidget {
   final String title;
-  final List<String> items;
-  final String? selectedValue;
-  final Function(String) onSelect;
+  final List<Map<String, dynamic>> items;
+  final Map<String, dynamic>? selectedValue;
+  final Function(Map<String, dynamic>) onSelect;
 
   const LocationSelectorScreen({
     Key? key,
@@ -1075,7 +1021,7 @@ class LocationSelectorScreen extends StatefulWidget {
 }
 
 class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
-  late List<String> filteredItems;
+  late List<Map<String, dynamic>> filteredItems;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -1092,7 +1038,9 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
         filteredItems =
             widget.items
                 .where(
-                  (item) => item.toLowerCase().contains(query.toLowerCase()),
+                  (item) => item['nombre'].toLowerCase().contains(
+                    query.toLowerCase(),
+                  ),
                 )
                 .toList();
       }
@@ -1171,7 +1119,8 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
                   itemCount: filteredItems.length,
                   itemBuilder: (context, index) {
                     final item = filteredItems[index];
-                    final isSelected = widget.selectedValue == item;
+                    final isSelected =
+                        widget.selectedValue?['id'] == item['id'];
 
                     return Container(
                       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1184,7 +1133,7 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
                       ),
                       child: ListTile(
                         title: Text(
-                          item,
+                          item['nombre'],
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,
