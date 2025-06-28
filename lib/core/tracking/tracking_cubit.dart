@@ -56,20 +56,46 @@ class TrackingCubit extends Cubit<TrackingState> {
           // Validar si el código es '03' o si no hay datos
           if (trackingNumber.trim() == '03' ||
               !responseData.containsKey('tracking') ||
-              !responseData.containsKey('nro_envio') ||
-              (responseData['tracking'] as List?)?.isEmpty == true) {
+              !responseData.containsKey('nro_envio')) {
             emit(TrackingError('El código no existe'));
             return;
           }
 
-          final tracking = responseData['tracking'] as List?;
-          if (tracking == null || tracking.isEmpty) {
+          // El tracking viene como Map/Object, no como List
+          final trackingData = responseData['tracking'];
+          if (trackingData == null ||
+              (trackingData is Map && trackingData.isEmpty)) {
             emit(TrackingError('El código no existe'));
             return;
           }
 
-          emit(TrackingSuccess(responseData));
+          // Convertir el tracking de Map a List para compatibilidad con el frontend
+          List<dynamic> trackingList = [];
+          if (trackingData is Map) {
+            // Ordenar por las claves numéricas y convertir a lista
+            final sortedKeys =
+                trackingData.keys
+                    .map((k) => int.tryParse(k.toString()) ?? 0)
+                    .toList()
+                  ..sort();
+            trackingList =
+                sortedKeys.map((key) => trackingData[key.toString()]).toList();
+          } else if (trackingData is List) {
+            trackingList = trackingData;
+          }
+
+          if (trackingList.isEmpty) {
+            emit(TrackingError('El código no existe'));
+            return;
+          }
+
+          // Crear una copia modificada de responseData con tracking como lista
+          final modifiedResponseData = Map<String, dynamic>.from(responseData);
+          modifiedResponseData['tracking'] = trackingList;
+
+          emit(TrackingSuccess(modifiedResponseData));
         } catch (e) {
+          print('Error parsing response: $e'); // Debug error
           emit(TrackingError('El código no existe'));
         }
       } else if (response.statusCode == 400) {
