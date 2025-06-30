@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
 
@@ -61,6 +62,165 @@ class _HomePageState extends State<HomePage>
     }
   }
 
+  Future<void> _openWhatsApp() async {
+    const String phoneNumber = '584142481189';
+
+    // Lista de URLs a probar en orden de preferencia
+    final List<Map<String, dynamic>> whatsappUrls = [
+      {
+        'url': 'whatsapp://send?phone=$phoneNumber',
+        'mode': LaunchMode.platformDefault,
+        'description': 'Protocolo nativo de WhatsApp',
+      },
+      {
+        'url': 'https://wa.me/$phoneNumber',
+        'mode': LaunchMode.externalApplication,
+        'description': 'URL web de WhatsApp',
+      },
+      {
+        'url': 'https://api.whatsapp.com/send?phone=$phoneNumber',
+        'mode': LaunchMode.externalApplication,
+        'description': 'API de WhatsApp',
+      },
+    ];
+
+    bool launched = false;
+    List<String> attemptResults = [];
+
+    for (Map<String, dynamic> urlData in whatsappUrls) {
+      try {
+        final String urlString = urlData['url'];
+        final LaunchMode mode = urlData['mode'];
+        final String description = urlData['description'];
+        final Uri url = Uri.parse(urlString);
+
+        print('Intentando abrir: $description ($urlString)');
+
+        // Verificar si se puede lanzar la URL
+        bool canLaunch = await canLaunchUrl(url);
+        print('¿Se puede lanzar $urlString? $canLaunch');
+
+        if (canLaunch) {
+          try {
+            bool result = await launchUrl(url, mode: mode);
+            print('Resultado de launchUrl para $urlString: $result');
+
+            if (result) {
+              launched = true;
+              attemptResults.add('✅ $description: Exitoso');
+
+              // Mostrar mensaje de éxito
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Abriendo WhatsApp...'),
+                    backgroundColor: Colors.green,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+              break;
+            } else {
+              attemptResults.add('❌ $description: launchUrl retornó false');
+            }
+          } catch (launchError) {
+            print('Error al hacer launchUrl para $urlString: $launchError');
+            attemptResults.add(
+              '❌ $description: Error al lanzar - $launchError',
+            );
+          }
+        } else {
+          attemptResults.add('❌ $description: canLaunchUrl retornó false');
+        }
+      } catch (e) {
+        print('Error general con URL ${urlData['url']}: $e');
+        attemptResults.add('❌ ${urlData['description']}: Error general - $e');
+        continue;
+      }
+    }
+
+    if (!launched && mounted) {
+      print('No se pudo abrir WhatsApp. Resultados de intentos:');
+      for (String result in attemptResults) {
+        print(result);
+      }
+      // Si ningún método funcionó, mostrar opciones al usuario
+      _showWhatsAppFallback(attemptResults);
+    }
+  }
+
+  void _showWhatsAppFallback([List<String>? attemptResults]) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Contactar MRW'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('No se pudo abrir WhatsApp automáticamente.'),
+                const SizedBox(height: 16),
+                const Text('Puedes contactarnos por WhatsApp:'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.phone, color: Colors.green),
+                    const SizedBox(width: 8),
+                    const Text('+58 414-248-1189'),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'O visita: https://wa.me/584142481189',
+                  style: TextStyle(fontSize: 12, color: Colors.blue),
+                ),
+                if (attemptResults != null && attemptResults.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Información técnica:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  ...attemptResults.map(
+                    (result) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        result,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cerrar'),
+            ),
+            TextButton(
+              onPressed: () async {
+                // Intentar abrir en el navegador web
+                final Uri webUrl = Uri.parse('https://wa.me/584142481189');
+                if (await canLaunchUrl(webUrl)) {
+                  await launchUrl(webUrl, mode: LaunchMode.platformDefault);
+                }
+                if (mounted) Navigator.of(context).pop();
+              },
+              child: const Text('Abrir en navegador'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsivePadding(context);
@@ -71,6 +231,7 @@ class _HomePageState extends State<HomePage>
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // Wave superior animada (siempre visible)
@@ -197,21 +358,27 @@ class _HomePageState extends State<HomePage>
                             },
                           ),
                           _HomeOptionCard(
-                            icon: Icons.history,
+                            icon: Icons.send,
                             label: 'Envios precargados',
                             color: mainRed,
                             textColor: mainBlue,
                             onTap: () {
-                              Navigator.of(context).pushNamed('/misEnvios');
+                              Navigator.of(context).pushNamed(
+                                '/misEnvios',
+                                arguments: {'tipo': 'precargados'},
+                              );
                             },
                           ),
                           _HomeOptionCard(
-                            icon: Icons.history,
+                            icon: Icons.inbox,
                             label: 'Envios realizados',
                             color: mainRed,
                             textColor: mainBlue,
                             onTap: () {
-                              Navigator.of(context).pushNamed('/misEnvios');
+                              Navigator.of(context).pushNamed(
+                                '/misEnvios',
+                                arguments: {'tipo': 'realizados'},
+                              );
                             },
                           ),
                           _HomeOptionCard(
@@ -228,9 +395,7 @@ class _HomePageState extends State<HomePage>
                             label: 'Contactar MRW',
                             color: mainRed,
                             textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed('/contacto');
-                            },
+                            onTap: _openWhatsApp,
                           ),
                         ];
                         if (ResponsiveUtils.isDesktop(context)) {
@@ -255,20 +420,21 @@ class _HomePageState extends State<HomePage>
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: optionCards
-                                    .map(
-                                      (card) => Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8.0,
-                                        ),
-                                        child: SizedBox(
-                                          width: 140,
-                                          height: 140,
-                                          child: card,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
+                                children:
+                                    optionCards
+                                        .map(
+                                          (card) => Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8.0,
+                                            ),
+                                            child: SizedBox(
+                                              width: 140,
+                                              height: 140,
+                                              child: card,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
                               ),
                             ),
                           );
@@ -334,7 +500,7 @@ class _HomeOptionCard extends StatelessWidget {
               offset: const Offset(0, 4),
             ),
           ],
-                    border: Border.all(color: color.withAlpha(46), width: 2),
+          border: Border.all(color: color.withAlpha(46), width: 2),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

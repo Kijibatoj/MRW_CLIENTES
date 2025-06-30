@@ -9,6 +9,7 @@ type Usuario struct {
 	Correo       string    `gorm:"type:varchar(150);unique;not null" json:"correo"`
 	Telefono     string    `gorm:"type:varchar(20)" json:"telefono"`
 	Direccion    string    `gorm:"type:varchar(255)" json:"direccion"`
+	Ciudad       string    `gorm:"type:varchar(100)" json:"ciudad"`
 	Contrasena   string    `gorm:"type:varchar(255);not null" json:"contrasena"`
 	FechaNacimiento string `gorm:"type:date" json:"fecha_nacimiento"`
 	Genero       string    `gorm:"type:char(1)" json:"genero"`

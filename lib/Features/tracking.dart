@@ -153,6 +153,7 @@ class _TrackingPageState extends State<TrackingPage>
                   onPressed: () => _goHome(context),
                 ),
               ),
+              resizeToAvoidBottomInset: false,
               body: Stack(
                 children: [
                   Positioned(

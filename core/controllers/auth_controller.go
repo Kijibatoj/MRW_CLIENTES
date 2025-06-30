@@ -140,8 +140,8 @@ func (ac *AuthController) IniciarSesion(c *gin.Context) {
 
 	// Generar token JWT
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"usuario_id": usuario.ID,
-		"correo":   usuario.Correo,
+		"user_id": usuario.ID,
+		"email":   usuario.Correo,
 		"exp":     time.Now().Add(time.Hour * 24).Unix(),
 	})
 
@@ -154,10 +154,13 @@ func (ac *AuthController) IniciarSesion(c *gin.Context) {
 		"mensaje": "Inicio de sesión exitoso",
 		"token": tokenString,
 		"usuario": gin.H{
-			"id":    usuario.ID,
-			"correo": usuario.Correo,
-			"nombre": usuario.Nombre,
-			"rol":  usuario.Rol,
+			"id":       usuario.ID,
+			"correo":   usuario.Correo,
+			"nombre":   usuario.Nombre,
+			"documento": usuario.Documento,
+			"telefono": usuario.Telefono,
+			"ciudad":   usuario.Ciudad,
+			"rol":      usuario.Rol,
 		},
 	})
 }

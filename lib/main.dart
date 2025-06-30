@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mrw_app_clientes/Features/SplashScreen/splash_screen.dart';
@@ -19,10 +20,28 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/register/register_cubit.dart';
 import 'core/login/login_cubit.dart';
 import 'core/tracking/tracking_cubit.dart';
+import 'core/agencias/agencias_cubit.dart';
+import 'Features/Agencias/agencias_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
+
+  // Optimizar comportamiento del teclado para evitar animaciones lentas
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.white,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
+
+  // Configuración adicional para prevenir errores de ParentDataWidget
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.edgeToEdge,
+    overlays: [SystemUiOverlay.top],
+  );
 
   // Filtrar logs de flutter_map
   debugPrint = (String? message, {int? wrapWidth}) {
@@ -49,6 +68,7 @@ class MyApp extends StatelessWidget {
         BlocProvider<RegisterCubit>(create: (_) => RegisterCubit()),
         BlocProvider<LoginCubit>(create: (_) => LoginCubit()),
         BlocProvider<TrackingCubit>(create: (_) => TrackingCubit()),
+        BlocProvider<AgenciasCubit>(create: (_) => AgenciasCubit()),
       ],
       child: MaterialApp(
         title: 'MRW',
@@ -81,7 +101,9 @@ class MyApp extends StatelessWidget {
         supportedLocales: const [Locale('es', ''), Locale('en', '')],
         builder: (context, child) {
           return MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.0)),
             child: child!,
           );
         },
@@ -111,6 +133,7 @@ class MyApp extends StatelessWidget {
             return MapPickerScreen(initialPosition: initialPosition);
           },
           '/misEnvios': (context) => const MisEnviosPage(),
+          '/agencias': (context) => const AgenciasPage(),
         },
       ),
     );

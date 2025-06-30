@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/responsive_utils.dart';
 
 class MisEnviosPage extends StatefulWidget {
@@ -40,6 +41,8 @@ class _Envio {
 
 class _MisEnviosPageState extends State<MisEnviosPage> {
   List<_Envio> _envios = [];
+  String _tipoEnvio = 'precargados'; // 'precargados' o 'realizados'
+  bool _isLoading = true;
 
   String _filtroEstado = 'Todos';
   String _filtroDestinatario = '';
@@ -76,17 +79,94 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
   @override
   void initState() {
     super.initState();
-    _fetchEnvios();
+    // Obtener el tipo de envío se hará en didChangeDependencies
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Obtener argumentos de la ruta
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final tipo = args?['tipo'] ?? 'precargados';
+
+    if (_tipoEnvio != tipo) {
+      setState(() {
+        _tipoEnvio = tipo;
+        _isLoading = true;
+        _envios = [];
+      });
+      _fetchEnvios();
+    } else if (_envios.isEmpty && _isLoading) {
+      _fetchEnvios();
+    }
   }
 
   Future<void> _fetchEnvios() async {
-    final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
-    final response = await http.get(Uri.parse('$apiUrl/api/envios'));
-    if (response.statusCode == 200) {
-      final List data = jsonDecode(response.body);
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+
+      if (token == null) {
+        // Redirigir al login si no hay token
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed('/login');
+        }
+        return;
+      }
+
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final endpoint =
+          _tipoEnvio == 'precargados' ? 'precargados' : 'realizados';
+
+      final response = await http.get(
+        Uri.parse('$apiUrl/api/envios/$endpoint'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        setState(() {
+          _envios = data.map<_Envio>((e) => _Envio.fromJson(e)).toList();
+          _isLoading = false;
+        });
+      } else if (response.statusCode == 401) {
+        // Token inválido, redirigir al login
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed('/login');
+        }
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al cargar envíos: ${response.statusCode}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
       setState(() {
-        _envios = data.map<_Envio>((e) => _Envio.fromJson(e)).toList();
+        _isLoading = false;
       });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error de conexión. Verifica tu internet.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -221,9 +301,20 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
     final spacing = ResponsiveUtils.getResponsiveSpacing(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis Envíos', style: TextStyle(color: Colors.white)),
+        title: Text(
+          _tipoEnvio == 'precargados'
+              ? 'Envíos Precargados'
+              : 'Envíos Realizados',
+          style: const TextStyle(color: Colors.white),
+        ),
         backgroundColor: const Color(0xFF413D60),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+            onPressed: _fetchEnvios,
+            color: Colors.white,
+          ),
           IconButton(
             icon: const Icon(Icons.filter_alt_off),
             tooltip: 'Limpiar filtros',
@@ -233,6 +324,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
         ],
       ),
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false,
       body: ResponsiveUtils.responsiveCenter(
         context: context,
         child: Column(
@@ -377,8 +469,42 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
             ),
             Expanded(
               child:
-                  _enviosFiltrados.isEmpty
-                      ? const Center(child: Text('No hay envíos para mostrar'))
+                  _isLoading
+                      ? const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Color(0xFF413D60),
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            Text('Cargando envíos...'),
+                          ],
+                        ),
+                      )
+                      : _enviosFiltrados.isEmpty
+                      ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _tipoEnvio == 'precargados'
+                                  ? Icons.send_outlined
+                                  : Icons.inbox_outlined,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _tipoEnvio == 'precargados'
+                                  ? 'No hay envíos precargados para mostrar'
+                                  : 'No hay envíos realizados para mostrar',
+                            ),
+                          ],
+                        ),
+                      )
                       : ListView.separated(
                         padding: EdgeInsets.all(spacing),
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -394,9 +520,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
                                 width: 2,
                               ),
                             ),
-                            shadowColor: const Color(
-                              0xFF413D60,
-                                                        ).withAlpha(64),
+                            shadowColor: const Color(0xFF413D60).withAlpha(64),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Row(

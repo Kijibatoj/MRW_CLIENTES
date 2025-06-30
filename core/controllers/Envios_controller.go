@@ -96,6 +96,52 @@ func (ec *EnviosController) ListarEnvios(c *gin.Context) {
 	c.JSON(http.StatusOK, envios)
 }
 
+// Consultar envíos precargados (donde el usuario actual es el remitente)
+func (ec *EnviosController) ListarEnviosPrecargados(c *gin.Context) {
+	// Obtener el email del usuario actual del contexto
+	email, exists := c.Get("email")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Usuario no autenticado"})
+		return
+	}
+
+	userEmail, ok := email.(string)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error obteniendo información del usuario"})
+		return
+	}
+
+	var envios []models.Envio
+	if err := ec.DB.Where("remitente_email = ?", userEmail).Find(&envios).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron obtener los envíos precargados"})
+		return
+	}
+	c.JSON(http.StatusOK, envios)
+}
+
+// Consultar envíos realizados (donde el usuario actual es el destinatario)
+func (ec *EnviosController) ListarEnviosRealizados(c *gin.Context) {
+	// Obtener el email del usuario actual del contexto
+	email, exists := c.Get("email")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Usuario no autenticado"})
+		return
+	}
+
+	userEmail, ok := email.(string)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error obteniendo información del usuario"})
+		return
+	}
+
+	var envios []models.Envio
+	if err := ec.DB.Where("destinatario_email = ?", userEmail).Find(&envios).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron obtener los envíos realizados"})
+		return
+	}
+	c.JSON(http.StatusOK, envios)
+}
+
 // Consultar un envío por ID
 func (ec *EnviosController) ObtenerEnvio(c *gin.Context) {
 	id := c.Param("id")

@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../core/utils/responsive_utils.dart';
+import '../Agencias/agencia_selector.dart';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -43,6 +44,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   String? _destinatarioCiudad;
 
   int _tipoEntrega = 0; // 0: Agencia, 1: Domicilio, 2: Plataforma
+  dynamic _selectedAgencia; // Agencia seleccionada para entrega
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
   bool? _resguardo = false;
@@ -164,124 +166,147 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       backgroundColor: Colors.white,
-      body: ResponsiveUtils.responsiveCenter(
-        context: context,
-        child: Container(
-          color: Colors.white,
-          child: Theme(
-            data: ThemeData(
-              colorScheme: ColorScheme.light(primary: const Color(0xFF413D60)),
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (scrollNotification) {
+          // Prevenir rebuilds innecesarios que pueden causar errores de ParentDataWidget
+          return true;
+        },
+        child: ResponsiveUtils.responsiveCenter(
+          context: context,
+          child: Container(
+            color: Colors.white,
+            child: Theme(
+              data: ThemeData(
+                colorScheme: ColorScheme.light(
+                  primary: const Color(0xFF413D60),
+                ),
               ),
-              child: Stepper(
-                currentStep: _currentStep,
-                onStepContinue: () async {
-                  if (_currentStep < 1) {
-                    if (_formKey.currentState!.validate()) {
-                      setState(() => _currentStep += 1);
-                    }
-                  } else {
-                    if (_formKey.currentState!.validate()) {
-                      await _guardarDatosDestinatario();
-                      await _enviarEnvioAlBackend();
-                    }
-                  }
-                },
-                onStepCancel: () {
-                  if (_currentStep > 0) {
-                    setState(() => _currentStep -= 1);
-                  }
-                },
-                steps: [
-                  Step(
-                    title: Text('Datos del Destinatario'),
-                    content: _buildDestinatarioForm(),
-                    isActive: _currentStep >= 0,
-                  ),
-                  Step(
-                    title: Text('Confirmación'),
-                    content: _buildResumen(),
-                    isActive: _currentStep >= 1,
-                  ),
-                ],
-                controlsBuilder: (context, details) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child:
-                        ResponsiveUtils.isMobile(context)
-                            ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (_currentStep != 0)
-                                  ElevatedButton(
-                                    onPressed: details.onStepCancel,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF413D60),
-                                      foregroundColor: Colors.white,
-                                      minimumSize: const Size(
-                                        double.infinity,
-                                        48,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
+                ),
+                child: Builder(
+                  builder: (context) {
+                    return Stepper(
+                      currentStep: _currentStep,
+                      onStepContinue: () async {
+                        if (_currentStep < 1) {
+                          if (_formKey.currentState!.validate()) {
+                            setState(() => _currentStep += 1);
+                          }
+                        } else {
+                          if (_formKey.currentState!.validate()) {
+                            await _guardarDatosDestinatario();
+                            await _enviarEnvioAlBackend();
+                          }
+                        }
+                      },
+                      onStepCancel: () {
+                        if (_currentStep > 0) {
+                          setState(() => _currentStep -= 1);
+                        }
+                      },
+                      steps: [
+                        Step(
+                          title: Text('Datos del Destinatario'),
+                          content: _buildDestinatarioForm(),
+                          isActive: _currentStep >= 0,
+                        ),
+                        Step(
+                          title: Text('Confirmación'),
+                          content: _buildResumen(),
+                          isActive: _currentStep >= 1,
+                        ),
+                      ],
+                      controlsBuilder: (context, details) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child:
+                              ResponsiveUtils.isMobile(context)
+                                  ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (_currentStep != 0)
+                                        ElevatedButton(
+                                          onPressed: details.onStepCancel,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(
+                                              0xFF413D60,
+                                            ),
+                                            foregroundColor: Colors.white,
+                                            minimumSize: const Size(
+                                              double.infinity,
+                                              48,
+                                            ),
+                                          ),
+                                          child: const Text('Atrás'),
+                                        ),
+                                      if (_currentStep != 0)
+                                        const SizedBox(height: 10),
+                                      ElevatedButton(
+                                        onPressed: details.onStepContinue,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFF413D60,
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          minimumSize: const Size(
+                                            double.infinity,
+                                            48,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _currentStep == 1
+                                              ? 'Confirmar Envío'
+                                              : 'Siguiente',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    child: const Text('Atrás'),
+                                    ],
+                                  )
+                                  : Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (_currentStep != 0)
+                                        ElevatedButton(
+                                          onPressed: details.onStepCancel,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.grey,
+                                            foregroundColor: Colors.white,
+                                            minimumSize: const Size(120, 48),
+                                          ),
+                                          child: const Text('Atrás'),
+                                        ),
+                                      if (_currentStep != 0)
+                                        const SizedBox(width: 15),
+                                      ElevatedButton(
+                                        onPressed: details.onStepContinue,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFF413D60,
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          minimumSize: const Size(150, 48),
+                                        ),
+                                        child: Text(
+                                          _currentStep == 1
+                                              ? 'Confirmar Envío'
+                                              : 'Siguiente',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                if (_currentStep != 0)
-                                  const SizedBox(height: 10),
-                                ElevatedButton(
-                                  onPressed: details.onStepContinue,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF413D60),
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(
-                                      double.infinity,
-                                      48,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _currentStep == 1
-                                        ? 'Confirmar Envío'
-                                        : 'Siguiente',
-                                    style: const TextStyle(color: Colors.white),
-                                  ),
-                                ),
-                              ],
-                            )
-                            : Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (_currentStep != 0)
-                                  ElevatedButton(
-                                    onPressed: details.onStepCancel,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.grey,
-                                      foregroundColor: Colors.white,
-                                      minimumSize: const Size(120, 48),
-                                    ),
-                                    child: const Text('Atrás'),
-                                  ),
-                                if (_currentStep != 0)
-                                  const SizedBox(width: 15),
-                                ElevatedButton(
-                                  onPressed: details.onStepContinue,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF413D60),
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(150, 48),
-                                  ),
-                                  child: Text(
-                                    _currentStep == 1
-                                        ? 'Confirmar Envío'
-                                        : 'Siguiente',
-                                    style: const TextStyle(color: Colors.white),
-                                  ),
-                                ),
-                              ],
-                            ),
-                  );
-                },
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -294,57 +319,44 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
         child: LayoutBuilder(
           builder: (context, constraints) {
             double width = constraints.maxWidth;
             bool isMobile = width < 500;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildTipoEntrega(),
-                SizedBox(height: 10),
-                Text(
-                  'Datos Destinatario',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.red[700],
+            return RepaintBoundary(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTipoEntrega(),
+                  // Selector de agencia si el tipo de entrega es agencia
+                  if (_tipoEntrega == 0) ...[
+                    SizedBox(height: 16),
+                    AgenciaSelector(
+                      selectedAgencia: _selectedAgencia,
+                      onAgenciaSelected: (agencia) {
+                        setState(() {
+                          _selectedAgencia = agencia;
+                        });
+                      },
+                      label: 'Agencia de Entrega',
+                      hint: 'Seleccionar agencia donde se entregará el paquete',
+                      required: true,
+                    ),
+                  ],
+                  SizedBox(height: 10),
+                  Text(
+                    'Datos Destinatario',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red[700],
+                    ),
                   ),
-                ),
-                SizedBox(height: 10),
-                isMobile
-                    ? Column(
-                      children: [
-                        _buildDropdownField(
-                          value: _destinatarioTipoDoc,
-                          hint: 'Tipo Documento*',
-                          items: ['V', 'E', 'J', 'P'],
-                          onChanged:
-                              (value) =>
-                                  setState(() => _destinatarioTipoDoc = value),
-                        ),
-                        SizedBox(height: 10),
-                        _buildTextFormField(
-                          controller: _destinatarioDocController,
-                          label: 'Cédula / RIF*',
-                          hint: 'Ej: 12345678',
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                        SizedBox(height: 10),
-                        _buildTextFormField(
-                          controller: _destinatarioNombreController,
-                          label: 'Nombre*',
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                      ],
-                    )
-                    : Row(
-                      children: [
-                        Expanded(
-                          child: _buildDropdownField(
+                  SizedBox(height: 10),
+                  isMobile
+                      ? Column(
+                        children: [
+                          _buildDropdownField(
                             value: _destinatarioTipoDoc,
                             hint: 'Tipo Documento*',
                             items: ['V', 'E', 'J', 'P'],
@@ -353,10 +365,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                   () => _destinatarioTipoDoc = value,
                                 ),
                           ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildTextFormField(
+                          SizedBox(height: 10),
+                          _buildTextFormField(
                             controller: _destinatarioDocController,
                             label: 'Cédula / RIF*',
                             hint: 'Ej: 12345678',
@@ -364,56 +374,57 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildTextFormField(
+                          SizedBox(height: 10),
+                          _buildTextFormField(
                             controller: _destinatarioNombreController,
                             label: 'Nombre*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ),
-                      ],
-                    ),
-                SizedBox(height: 15),
-                isMobile
-                    ? Column(
-                      children: [
-                        _buildTextFormField(
-                          controller: _destinatarioTelefonoController,
-                          label: 'Teléfono*',
-                          hint: 'Ej: 04245555555',
-                          keyboardType: TextInputType.phone,
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                        SizedBox(height: 10),
-                        _buildTextFormField(
-                          controller: _destinatarioEmailController,
-                          label: 'Correo',
-                          hint: 'Ej: correo@gmail.com',
-                          keyboardType: TextInputType.emailAddress,
-                        ),
-                        SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: _resguardo ?? false,
+                        ],
+                      )
+                      : Row(
+                        children: [
+                          Flexible(
+                            child: _buildDropdownField(
+                              value: _destinatarioTipoDoc,
+                              hint: 'Tipo Documento*',
+                              items: ['V', 'E', 'J', 'P'],
                               onChanged:
-                                  (val) => setState(() => _resguardo = val),
+                                  (value) => setState(
+                                    () => _destinatarioTipoDoc = value,
+                                  ),
                             ),
-                            Text('Resguardo'),
-                          ],
-                        ),
-                      ],
-                    )
-                    : Row(
-                      children: [
-                        Expanded(
-                          child: _buildTextFormField(
+                          ),
+                          SizedBox(width: 10),
+                          Flexible(
+                            child: _buildTextFormField(
+                              controller: _destinatarioDocController,
+                              label: 'Cédula / RIF*',
+                              hint: 'Ej: 12345678',
+                              validator:
+                                  (value) =>
+                                      value!.isEmpty ? 'Campo requerido' : null,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Flexible(
+                            child: _buildTextFormField(
+                              controller: _destinatarioNombreController,
+                              label: 'Nombre*',
+                              validator:
+                                  (value) =>
+                                      value!.isEmpty ? 'Campo requerido' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                  SizedBox(height: 15),
+                  isMobile
+                      ? Column(
+                        children: [
+                          _buildTextFormField(
                             controller: _destinatarioTelefonoController,
                             label: 'Teléfono*',
                             hint: 'Ej: 04245555555',
@@ -422,88 +433,121 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: _buildTextFormField(
+                          SizedBox(height: 10),
+                          _buildTextFormField(
                             controller: _destinatarioEmailController,
                             label: 'Correo',
                             hint: 'Ej: correo@gmail.com',
                             keyboardType: TextInputType.emailAddress,
                           ),
-                        ),
-                        SizedBox(width: 10),
-                        Column(
-                          children: [
-                            Checkbox(
-                              value: _resguardo ?? false,
-                              onChanged:
-                                  (val) => setState(() => _resguardo = val),
+                          SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _resguardo ?? false,
+                                onChanged:
+                                    (val) => setState(() => _resguardo = val),
+                              ),
+                              Text('Resguardo'),
+                            ],
+                          ),
+                        ],
+                      )
+                      : Row(
+                        children: [
+                          Flexible(
+                            child: _buildTextFormField(
+                              controller: _destinatarioTelefonoController,
+                              label: 'Teléfono*',
+                              hint: 'Ej: 04245555555',
+                              keyboardType: TextInputType.phone,
+                              validator:
+                                  (value) =>
+                                      value!.isEmpty ? 'Campo requerido' : null,
                             ),
-                            Text('Resguardo'),
-                          ],
-                        ),
-                      ],
-                    ),
-                SizedBox(height: 15),
-                isMobile
-                    ? Column(
-                      children: [
-                        _buildLocationSelectors(),
-                        SizedBox(height: 10),
-                        _buildTextFormField(
-                          controller: _destinatarioDireccionController,
-                          label: 'Dirección*',
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                      ],
-                    )
-                    : Row(
-                      children: [
-                        Expanded(child: _buildLocationSelectors()),
-                        SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: _buildTextFormField(
+                          ),
+                          SizedBox(width: 10),
+                          Flexible(
+                            child: _buildTextFormField(
+                              controller: _destinatarioEmailController,
+                              label: 'Correo',
+                              hint: 'Ej: correo@gmail.com',
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Column(
+                            children: [
+                              Checkbox(
+                                value: _resguardo ?? false,
+                                onChanged:
+                                    (val) => setState(() => _resguardo = val),
+                              ),
+                              Text('Resguardo'),
+                            ],
+                          ),
+                        ],
+                      ),
+                  SizedBox(height: 15),
+                  isMobile
+                      ? Column(
+                        children: [
+                          _buildLocationSelectors(),
+                          SizedBox(height: 10),
+                          _buildTextFormField(
                             controller: _destinatarioDireccionController,
                             label: 'Dirección*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ),
-                      ],
-                    ),
-                SizedBox(height: 15),
-                isMobile
-                    ? Column(
-                      children: [
-                        _buildTextFormField(
-                          controller: _destinatarioContenidoController,
-                          label: 'Contenido*',
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                      ],
-                    )
-                    : Row(
-                      children: [
-                        Expanded(
-                          child: _buildTextFormField(
+                        ],
+                      )
+                      : Row(
+                        children: [
+                          Flexible(child: _buildLocationSelectors()),
+                          SizedBox(width: 10),
+                          Flexible(
+                            flex: 2,
+                            child: _buildTextFormField(
+                              controller: _destinatarioDireccionController,
+                              label: 'Dirección*',
+                              validator:
+                                  (value) =>
+                                      value!.isEmpty ? 'Campo requerido' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                  SizedBox(height: 15),
+                  isMobile
+                      ? Column(
+                        children: [
+                          _buildTextFormField(
                             controller: _destinatarioContenidoController,
-                            label: 'Declaracion de Contenido*',
+                            label: 'Contenido*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ),
-                      ],
-                    ),
-                SizedBox(height: 15),
-              ],
+                        ],
+                      )
+                      : Row(
+                        children: [
+                          Flexible(
+                            child: _buildTextFormField(
+                              controller: _destinatarioContenidoController,
+                              label: 'Declaracion de Contenido*',
+                              validator:
+                                  (value) =>
+                                      value!.isEmpty ? 'Campo requerido' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                  SizedBox(height: 15),
+                ],
+              ),
             );
           },
         ),
@@ -565,6 +609,23 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 ? 'Entrega en Domicilio'
                 : 'Entrega en Agencia Plataforma',
           ),
+          // Mostrar información de la agencia seleccionada si aplica
+          if (_tipoEntrega == 0 && _selectedAgencia != null) ...[
+            _buildResumenItem(
+              'Agencia Seleccionada:',
+              _selectedAgencia['nombre'] ?? 'No especificada',
+            ),
+            if (_selectedAgencia['direccion'] != null)
+              _buildResumenItem(
+                'Dirección de Agencia:',
+                _selectedAgencia['direccion'].toString(),
+              ),
+            if (_selectedAgencia['ciudad'] != null)
+              _buildResumenItem(
+                'Ciudad de Agencia:',
+                _selectedAgencia['ciudad'].toString(),
+              ),
+          ],
           _buildResumenItem(
             'Contenido:',
             _destinatarioContenidoController.text,
@@ -694,15 +755,24 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       RadioListTile(
                         value: 0,
                         groupValue: _tipoEntrega,
-                        onChanged:
-                            (val) => setState(() => _tipoEntrega = val as int),
+                        onChanged: (val) {
+                          setState(() {
+                            _tipoEntrega = val as int;
+                            // No limpiar agencia si se selecciona entrega en agencia
+                          });
+                        },
                         title: Text('Entrega en Agencia'),
                       ),
                       RadioListTile(
                         value: 1,
                         groupValue: _tipoEntrega,
-                        onChanged:
-                            (val) => setState(() => _tipoEntrega = val as int),
+                        onChanged: (val) {
+                          setState(() {
+                            _tipoEntrega = val as int;
+                            // Limpiar agencia seleccionada si se cambia a domicilio
+                            _selectedAgencia = null;
+                          });
+                        },
                         title: Text('Entrega en Domicilio'),
                       ),
                     ],
@@ -710,33 +780,44 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 } else {
                   return Row(
                     children: [
-                      Expanded(
+                      Flexible(
                         child: RadioListTile(
                           value: 0,
                           groupValue: _tipoEntrega,
-                          onChanged:
-                              (val) =>
-                                  setState(() => _tipoEntrega = val as int),
+                          onChanged: (val) {
+                            setState(() {
+                              _tipoEntrega = val as int;
+                              // No limpiar agencia si se selecciona entrega en agencia
+                            });
+                          },
                           title: Text('Entrega en Agencia'),
                         ),
                       ),
-                      Expanded(
+                      Flexible(
                         child: RadioListTile(
                           value: 1,
                           groupValue: _tipoEntrega,
-                          onChanged:
-                              (val) =>
-                                  setState(() => _tipoEntrega = val as int),
+                          onChanged: (val) {
+                            setState(() {
+                              _tipoEntrega = val as int;
+                              // Limpiar agencia seleccionada si se cambia a domicilio
+                              _selectedAgencia = null;
+                            });
+                          },
                           title: Text('Entrega en Domicilio'),
                         ),
                       ),
-                      Expanded(
+                      Flexible(
                         child: RadioListTile(
                           value: 2,
                           groupValue: _tipoEntrega,
-                          onChanged:
-                              (val) =>
-                                  setState(() => _tipoEntrega = val as int),
+                          onChanged: (val) {
+                            setState(() {
+                              _tipoEntrega = val as int;
+                              // Limpiar agencia seleccionada si se cambia a plataforma
+                              _selectedAgencia = null;
+                            });
+                          },
                           title: Text('Entrega en Agencia Plataforma'),
                         ),
                       ),
@@ -948,6 +1029,17 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   }
 
   Future<void> _enviarEnvioAlBackend() async {
+    // Validar que se haya seleccionado una agencia si el tipo de entrega es agencia
+    if (_tipoEntrega == 0 && _selectedAgencia == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor selecciona una agencia para la entrega'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
     final envioData = {
       "remitente_nombre": _remitenteNombre,
@@ -969,6 +1061,13 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       "tipo_entrega": _tipoEntrega,
       "resguardo": _resguardo,
       "contenido": _destinatarioContenidoController.text,
+      // Información de la agencia seleccionada (si aplica)
+      if (_tipoEntrega == 0 && _selectedAgencia != null) ...{
+        "agencia_entrega_id": _selectedAgencia['id'],
+        "agencia_entrega_nombre": _selectedAgencia['nombre'],
+        "agencia_entrega_direccion": _selectedAgencia['direccion'],
+        "agencia_entrega_codigo": _selectedAgencia['codigo'],
+      },
     };
 
     print('Enviando datos al backend:');
@@ -1069,7 +1168,6 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
           },
         ),
       ),
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
@@ -1103,7 +1201,7 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
                 ),
               ),
             ),
-            Expanded(
+            Flexible(
               child: NotificationListener<OverscrollIndicatorNotification>(
                 onNotification: (overscroll) {
                   overscroll.disallowIndicator();
