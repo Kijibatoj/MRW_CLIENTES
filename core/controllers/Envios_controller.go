@@ -98,21 +98,15 @@ func (ec *EnviosController) ListarEnvios(c *gin.Context) {
 
 // Consultar envíos precargados (donde el usuario actual es el remitente)
 func (ec *EnviosController) ListarEnviosPrecargados(c *gin.Context) {
-	// Obtener el email del usuario actual del contexto
-	email, exists := c.Get("email")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Usuario no autenticado"})
-		return
-	}
-
-	userEmail, ok := email.(string)
-	if !ok {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error obteniendo información del usuario"})
+	// Obtener la cédula del parámetro de consulta
+	userCedula := c.Query("cedula")
+	if userCedula == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Cédula es requerida como parámetro de consulta"})
 		return
 	}
 
 	var envios []models.Envio
-	if err := ec.DB.Where("remitente_email = ?", userEmail).Find(&envios).Error; err != nil {
+	if err := ec.DB.Where("remitente_doc = ?", userCedula).Find(&envios).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron obtener los envíos precargados"})
 		return
 	}
@@ -121,21 +115,15 @@ func (ec *EnviosController) ListarEnviosPrecargados(c *gin.Context) {
 
 // Consultar envíos realizados (donde el usuario actual es el destinatario)
 func (ec *EnviosController) ListarEnviosRealizados(c *gin.Context) {
-	// Obtener el email del usuario actual del contexto
-	email, exists := c.Get("email")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Usuario no autenticado"})
-		return
-	}
-
-	userEmail, ok := email.(string)
-	if !ok {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error obteniendo información del usuario"})
+	// Obtener la cédula del parámetro de consulta
+	userCedula := c.Query("cedula")
+	if userCedula == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Cédula es requerida como parámetro de consulta"})
 		return
 	}
 
 	var envios []models.Envio
-	if err := ec.DB.Where("destinatario_email = ?", userEmail).Find(&envios).Error; err != nil {
+	if err := ec.DB.Where("destinatario_doc = ?", userCedula).Find(&envios).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudieron obtener los envíos realizados"})
 		return
 	}

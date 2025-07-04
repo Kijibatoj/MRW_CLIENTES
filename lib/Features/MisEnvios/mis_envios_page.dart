@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/responsive_utils.dart';
+import '../../core/utils/auth_utils.dart';
 
 class MisEnviosPage extends StatefulWidget {
   const MisEnviosPage({Key? key}) : super(key: key);
@@ -108,13 +109,21 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
     });
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+      final userCedula = await AuthUtils.getUserDocumento();
 
-      if (token == null) {
-        // Redirigir al login si no hay token
+      if (userCedula == null || userCedula.isEmpty) {
+        setState(() {
+          _isLoading = false;
+        });
         if (mounted) {
-          Navigator.of(context).pushReplacementNamed('/login');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No se pudo obtener la cédula del usuario. Inicia sesión nuevamente.',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
         }
         return;
       }
@@ -123,12 +132,13 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
       final endpoint =
           _tipoEnvio == 'precargados' ? 'precargados' : 'realizados';
 
+      final uri = Uri.parse(
+        '$apiUrl/api/envios/$endpoint',
+      ).replace(queryParameters: {'cedula': userCedula});
+
       final response = await http.get(
-        Uri.parse('$apiUrl/api/envios/$endpoint'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
+        uri,
+        headers: {'Content-Type': 'application/json'},
       );
 
       if (response.statusCode == 200) {
@@ -137,11 +147,6 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
           _envios = data.map<_Envio>((e) => _Envio.fromJson(e)).toList();
           _isLoading = false;
         });
-      } else if (response.statusCode == 401) {
-        // Token inválido, redirigir al login
-        if (mounted) {
-          Navigator.of(context).pushReplacementNamed('/login');
-        }
       } else {
         setState(() {
           _isLoading = false;

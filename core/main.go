@@ -68,14 +68,8 @@ func main() {
 	r.GET("/api/envios", enviosController.ListarEnvios)
 	r.GET("/api/envios/:id", enviosController.ObtenerEnvio)
 	r.GET("/api/envios/estatuses", enviosController.ListarEnviosEstatuses)
-	
-	// Rutas protegidas de envíos (requieren autenticación)
-	enviosProtegidos := r.Group("/api/envios")
-	enviosProtegidos.Use(controllers.AuthMiddleware())
-	{
-		enviosProtegidos.GET("/precargados", enviosController.ListarEnviosPrecargados)
-		enviosProtegidos.GET("/realizados", enviosController.ListarEnviosRealizados)
-	}
+	r.GET("/api/envios/precargados", enviosController.ListarEnviosPrecargados)
+	r.GET("/api/envios/realizados", enviosController.ListarEnviosRealizados)
 
 	// Estados routes
 	estadosController := controllers.NewEstadosController(db)
