@@ -8,7 +8,7 @@ class RoutingService {
       '5b3ce3597851110001cf6248e000d6aff88040449c9ee7d84888e1b1';
   static const String _graphHopperKey = 'fa6c0b2a-0c36-4a0f-a88c-8ed58fbb1c33';
 
-  static bool _debugMode = true;
+  static bool _debugMode = false;
 
   static void _log(String message) {
     if (_debugMode) {

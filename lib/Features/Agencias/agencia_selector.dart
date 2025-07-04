@@ -148,7 +148,7 @@ class _AgenciaSelectorState extends State<AgenciaSelector> {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: mainRed.withOpacity(0.1),
+                  backgroundColor: mainRed.withAlpha(25),
                   foregroundColor: mainRed,
                   elevation: 0,
                   padding: EdgeInsets.symmetric(

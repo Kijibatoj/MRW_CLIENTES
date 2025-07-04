@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
-import '../../core/utils/responsive_utils.dart';
+
 import '../../core/utils/routing_service.dart';
 
 class AgenciaMapView extends StatefulWidget {
@@ -31,7 +31,7 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
     _mapController = MapController();
     _parseAgenciaLocation();
     _getCurrentLocation();
-    RoutingService.setDebugMode(true);
+    RoutingService.setDebugMode(false);
   }
 
   void _parseAgenciaLocation() {
@@ -263,7 +263,7 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withAlpha(25),
                 blurRadius: 8,
                 offset: const Offset(2, 0),
               ),
@@ -376,7 +376,7 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
               decoration: BoxDecoration(
                 color: mainBlue.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: mainBlue.withOpacity(0.2)),
+                border: Border.all(color: mainBlue.withAlpha(51)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -576,7 +576,7 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
+                                color: Colors.black.withAlpha(76),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -602,7 +602,7 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                               border: Border.all(color: Colors.white, width: 3),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.3),
+                                  color: Colors.black.withAlpha(76),
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
                                 ),

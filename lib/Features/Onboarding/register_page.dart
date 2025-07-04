@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/register/register_cubit.dart';
+
+import 'login_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:debounce_throttle/debounce_throttle.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
-import 'dart:ui';
-import '../../core/utils/responsive_utils.dart';
-import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({Key? key}) : super(key: key);
+  const RegisterPage({super.key});
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -33,14 +31,12 @@ class _RegisterPageState extends State<RegisterPage> {
   final _genderController = TextEditingController();
   final _docTypeController = TextEditingController(text: 'V');
   bool _obscurePassword = true;
-  DateTime? _selectedBirthdate;
   final Debouncer<String> _addressDebouncer = Debouncer<String>(
     const Duration(milliseconds: 500),
     initialValue: "",
     onChanged: (_) {},
   );
   List<dynamic> _addressSuggestions = [];
-  LatLng? _selectedLocation;
   bool _initializedFromArgs = false;
   int _currentStep = 0;
   late final PageController _pageController;
@@ -129,18 +125,14 @@ class _RegisterPageState extends State<RegisterPage> {
     );
     if (!mounted) return;
     LatLng initialPosition = LatLng(position.latitude, position.longitude);
-    final picked =
-        await Navigator.pushNamed(
-              context,
-              '/mapPicker',
-              arguments: {'initialPosition': initialPosition},
-            )
-            as LatLng?;
+    final picked = await Navigator.pushNamed(
+      context,
+      '/mapPicker',
+      arguments: {'initialPosition': initialPosition},
+    ) as LatLng?;
     if (picked != null) {
       if (mounted) {
-        setState(() {
-          _selectedLocation = picked;
-        });
+        setState(() {});
       }
       final url =
           "https://nominatim.openstreetmap.org/reverse?lat=${picked.latitude}&lon=${picked.longitude}&format=json";
@@ -152,8 +144,7 @@ class _RegisterPageState extends State<RegisterPage> {
         final data = json.decode(response.body);
         if (mounted) {
           setState(() {
-            _addressController.text =
-                data['display_name'] ??
+            _addressController.text = data['display_name'] ??
                 "${picked.latitude}, ${picked.longitude}";
             _addressSuggestions = [];
           });
@@ -161,7 +152,8 @@ class _RegisterPageState extends State<RegisterPage> {
       } else {
         if (mounted) {
           setState(() {
-            _addressController.text = "${picked.latitude}, ${picked.longitude}";
+            _addressController.text =
+                "${picked.latitude}, ${picked.longitude}";
             _addressSuggestions = [];
           });
         }
@@ -200,8 +192,8 @@ class _RegisterPageState extends State<RegisterPage> {
   void _goToLogin() {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder:
-            (context, animation, secondaryAnimation) => const LoginPage(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(-1.0, 0.0);
           const end = Offset.zero;
@@ -254,7 +246,6 @@ class _RegisterPageState extends State<RegisterPage> {
         'fecha_nacimiento': birthdate,
         'direccion': _addressController.text.trim(),
       };
-      print(userData);
       context.read<RegisterCubit>().registerUser(userData);
     }
   }
@@ -280,8 +271,6 @@ class _RegisterPageState extends State<RegisterPage> {
       builder: (context, state) {
         final Color mainColor = const Color(0xFF413d60);
         final accentColor = Colors.red;
-        final spacing = ResponsiveUtils.getResponsiveSpacing(context);
-        final isMobile = ResponsiveUtils.isMobile(context);
 
         Widget buildFormContent() {
           return Column(
@@ -322,13 +311,37 @@ class _RegisterPageState extends State<RegisterPage> {
                   controller: _pageController,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
-                    _buildStep1Form(mainColor, accentColor, spacing, isMobile),
-                    _buildStep2Form(
-                      mainColor,
-                      accentColor,
-                      spacing,
-                      isMobile,
-                      state,
+                    _RegisterStep1Form(
+                      formKey: _formKeyStep1,
+                      nameController: _nameController,
+                      lastnameController: _lastnameController,
+                      phoneController: _phoneController,
+                      birthdateController: _birthdateController,
+                      genderController: _genderController,
+                      onNext: _nextStep,
+                    ),
+                    _RegisterStep2Form(
+                      formKey: _formKeyStep2,
+                      docTypeController: _docTypeController,
+                      documentController: _documentController,
+                      emailController: _emailController,
+                      passwordController: _passwordController,
+                      addressController: _addressController,
+                      obscurePassword: _obscurePassword,
+                      addressSuggestions: _addressSuggestions,
+                      onObscurePasswordChanged: (value) {
+                        setState(() {
+                          _obscurePassword = value;
+                        });
+                      },
+                      onAddressChanged: (value) {
+                        setState(() {
+                          _addressSuggestions = value;
+                        });
+                      },
+                      openMapPicker: _openMapPicker,
+                      submitRegister: () => _submitRegister(context, state),
+                      registerState: state,
                     ),
                   ],
                 ),
@@ -477,13 +490,32 @@ class _RegisterPageState extends State<RegisterPage> {
       },
     );
   }
+}
 
-  Widget _buildStep1Form(
-    Color mainColor,
-    Color accentColor,
-    double spacing,
-    bool isMobile,
-  ) {
+class _RegisterStep1Form extends StatelessWidget {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController nameController;
+  final TextEditingController lastnameController;
+  final TextEditingController phoneController;
+  final TextEditingController birthdateController;
+  final TextEditingController genderController;
+  final VoidCallback onNext;
+
+  const _RegisterStep1Form({
+    required this.formKey,
+    required this.nameController,
+    required this.lastnameController,
+    required this.phoneController,
+    required this.birthdateController,
+    required this.genderController,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color mainColor = const Color(0xFF413d60);
+    final accentColor = Colors.red;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Container(
@@ -500,41 +532,38 @@ class _RegisterPageState extends State<RegisterPage> {
           ],
         ),
         child: Form(
-          key: _formKeyStep1,
+          key: formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildTextFormField(
-                controller: _nameController,
+                controller: nameController,
                 label: 'Nombre',
                 icon: Icons.person,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _lastnameController,
+                controller: lastnameController,
                 label: 'Apellido',
                 icon: Icons.person_outline,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _phoneController,
+                controller: phoneController,
                 label: 'Teléfono',
                 icon: Icons.phone,
                 keyboardType: TextInputType.phone,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu teléfono' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu teléfono' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _birthdateController,
+                controller: birthdateController,
                 label: 'Fecha de nacimiento',
                 hintText: 'Ejemplo: 1990-12-25',
                 icon: Icons.calendar_today,
@@ -571,10 +600,9 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value:
-                    _genderController.text.isNotEmpty
-                        ? _genderController.text
-                        : null,
+                value: genderController.text.isNotEmpty
+                    ? genderController.text
+                    : null,
                 decoration: InputDecoration(
                   labelText: 'Género',
                   prefixIcon: Icon(Icons.wc, color: accentColor),
@@ -591,14 +619,13 @@ class _RegisterPageState extends State<RegisterPage> {
                   DropdownMenuItem(value: 'M', child: Text('Masculino')),
                   DropdownMenuItem(value: 'F', child: Text('Femenino')),
                 ],
-                onChanged:
-                    (val) => setState(() => _genderController.text = val ?? ''),
-                validator:
-                    (value) => value == null ? 'Selecciona tu género' : null,
+                onChanged: (val) => genderController.text = val ?? '',
+                validator: (value) =>
+                    value == null ? 'Selecciona tu género' : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: _nextStep,
+                onPressed: onNext,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: mainColor,
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -618,13 +645,96 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildStep2Form(
-    Color mainColor,
-    Color accentColor,
-    double spacing,
-    bool isMobile,
-    RegisterState state,
-  ) {
+  Widget _buildTextFormField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    bool obscureText = false,
+    TextInputType? keyboardType,
+    Widget? suffixIcon,
+    String? Function(String?)? validator,
+    int maxLines = 1,
+    bool readOnly = false,
+    VoidCallback? onTap,
+    String? hintText,
+  }) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      readOnly: readOnly,
+      onTap: onTap,
+      style: const TextStyle(color: Color(0xFF413D60), fontSize: 16),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hintText,
+        prefixIcon: Icon(icon, color: Colors.red),
+        suffixIcon: suffixIcon,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+      validator: validator,
+    );
+  }
+}
+
+class _RegisterStep2Form extends StatelessWidget {
+  final GlobalKey<FormState> formKey;
+  final TextEditingController docTypeController;
+  final TextEditingController documentController;
+  final TextEditingController emailController;
+  final TextEditingController passwordController;
+  final TextEditingController addressController;
+  final bool obscurePassword;
+  final List<dynamic> addressSuggestions;
+  final ValueChanged<bool> onObscurePasswordChanged;
+  final ValueChanged<List<dynamic>> onAddressChanged;
+  final VoidCallback openMapPicker;
+  final VoidCallback submitRegister;
+  final RegisterState registerState;
+
+  const _RegisterStep2Form({
+    required this.formKey,
+    required this.docTypeController,
+    required this.documentController,
+    required this.emailController,
+    required this.passwordController,
+    required this.addressController,
+    required this.obscurePassword,
+    required this.addressSuggestions,
+    required this.onObscurePasswordChanged,
+    required this.onAddressChanged,
+    required this.openMapPicker,
+    required this.submitRegister,
+    required this.registerState,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color mainColor = const Color(0xFF413d60);
+    final accentColor = Colors.red;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Container(
@@ -641,7 +751,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ],
         ),
         child: Form(
-          key: _formKeyStep2,
+          key: formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -651,7 +761,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   Flexible(
                     flex: 3,
                     child: DropdownButtonFormField<String>(
-                      value: _docTypeController.text,
+                      value: docTypeController.text,
                       decoration: InputDecoration(
                         labelText: 'Tipo',
                         border: OutlineInputBorder(
@@ -671,32 +781,26 @@ class _RegisterPageState extends State<RegisterPage> {
                         DropdownMenuItem(value: 'V', child: Text('V')),
                         DropdownMenuItem(value: 'E', child: Text('E')),
                       ],
-                      onChanged:
-                          (val) => setState(
-                            () => _docTypeController.text = val ?? 'V',
-                          ),
+                      onChanged: (val) => docTypeController.text = val ?? 'V',
                     ),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
                     flex: 7,
                     child: _buildTextFormField(
-                      controller: _documentController,
+                      controller: documentController,
                       label: 'Documento',
                       icon: Icons.badge,
                       keyboardType: TextInputType.number,
-                      validator:
-                          (value) =>
-                              value?.isEmpty ?? true
-                                  ? 'Ingresa tu documento'
-                                  : null,
+                      validator: (value) =>
+                          value?.isEmpty ?? true ? 'Ingresa tu documento' : null,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _emailController,
+                controller: emailController,
                 label: 'Correo electrónico',
                 icon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
@@ -704,45 +808,40 @@ class _RegisterPageState extends State<RegisterPage> {
                   if (value?.isEmpty ?? true) return 'Ingresa tu correo';
                   if (!RegExp(
                     r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                  ).hasMatch(value!))
-                    return 'Correo inválido';
+                  ).hasMatch(value!)) return 'Correo inválido';
                   return null;
                 },
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _passwordController,
+                controller: passwordController,
                 label: 'Contraseña',
                 icon: Icons.lock,
-                obscureText: _obscurePassword,
+                obscureText: obscurePassword,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    obscurePassword ? Icons.visibility_off : Icons.visibility,
                     color: accentColor,
                   ),
-                  onPressed:
-                      () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () => onObscurePasswordChanged(!obscurePassword),
                 ),
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu contraseña' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu contraseña' : null,
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: _addressController,
+                controller: addressController,
                 label: 'Dirección',
                 icon: Icons.location_on,
                 maxLines: 2,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
                 suffixIcon: IconButton(
                   icon: Icon(Icons.map, color: accentColor),
-                  onPressed: _openMapPicker,
+                  onPressed: openMapPicker,
                 ),
               ),
-              if (_addressSuggestions.isNotEmpty)
+              if (addressSuggestions.isNotEmpty)
                 Container(
                   constraints: const BoxConstraints(maxHeight: 150),
                   margin: const EdgeInsets.only(top: 8),
@@ -753,19 +852,17 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                   child: ListView.builder(
                     shrinkWrap: true,
-                    itemCount: _addressSuggestions.length,
+                    itemCount: addressSuggestions.length,
                     itemBuilder: (context, index) {
-                      final item = _addressSuggestions[index];
+                      final item = addressSuggestions[index];
                       return ListTile(
                         title: Text(
                           item['display_name'],
                           style: TextStyle(color: mainColor),
                         ),
                         onTap: () {
-                          setState(() {
-                            _addressController.text = item['display_name'];
-                            _addressSuggestions = [];
-                          });
+                          addressController.text = item['display_name'];
+                          onAddressChanged([]);
                           FocusScope.of(context).unfocus();
                         },
                       );
@@ -774,10 +871,9 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed:
-                    state is RegisterLoading
-                        ? null
-                        : () => _submitRegister(context, state),
+                onPressed: registerState is RegisterLoading
+                    ? null
+                    : submitRegister,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: mainColor,
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -785,22 +881,21 @@ class _RegisterPageState extends State<RegisterPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child:
-                    state is RegisterLoading
-                        ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
+                child: registerState is RegisterLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
                           ),
-                        )
-                        : const Text(
-                          'Registrarse',
-                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
+                      )
+                    : const Text(
+                        'Registrarse',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
               ),
             ],
           ),

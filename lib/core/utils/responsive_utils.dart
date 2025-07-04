@@ -26,7 +26,6 @@ class ResponsiveUtils {
       MediaQuery.of(context).size.height;
 
   static double getResponsiveFontSize(BuildContext context, double baseSize) {
-    double screenWidth = getScreenWidth(context);
     if (isMobile(context)) {
       return baseSize * 0.85;
     } else if (isTablet(context)) {

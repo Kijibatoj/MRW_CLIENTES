@@ -41,7 +41,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               initialZoom: 16,
               onPositionChanged: (pos, _) {
                 setState(() {
-                  _pickedLocation = pos.center!;
+                  _pickedLocation = pos.center;
                 });
               },
             ),

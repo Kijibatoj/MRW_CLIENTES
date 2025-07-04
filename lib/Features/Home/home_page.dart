@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
@@ -59,11 +59,6 @@ class _HomePageState extends State<HomePage>
   }
 
   Future<void> _loadUserInfo() async {
-    print('🔍 _loadUserInfo: Iniciando carga de información del usuario...');
-
-    // Debug: Mostrar todos los datos guardados
-    await AuthUtils.debugAllStoredData();
-
     // Verificar si el usuario está autenticado
     final isAuthenticated = await AuthUtils.isUserAuthenticated();
     print('🔍 _loadUserInfo: Usuario autenticado? $isAuthenticated');
@@ -264,39 +259,6 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Future<void> _testUserData() async {
-    print('🧪 _testUserData: Simulando datos de usuario para testing...');
-
-    // Marcar onboarding como visto
-    await AuthUtils.markOnboardingSeen();
-
-    // Datos de prueba
-    const testUserData = {
-      'nombre': 'Usuario de Prueba',
-      'correo': 'test@example.com',
-      'documento': '12345678',
-      'telefono': '1234567890',
-      'ciudad': 'Caracas',
-    };
-
-    const testToken = 'test_token_1234567890abcdef';
-
-    // Guardar datos de prueba
-    await AuthUtils.saveUserSession(token: testToken, userData: testUserData);
-
-    // Recargar datos
-    await _loadUserInfo();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Datos de prueba guardados y cargados'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsivePadding(context);
@@ -378,50 +340,7 @@ class _HomePageState extends State<HomePage>
               onPressed: _logout,
             ),
           ),
-          // Botón de debug temporal
-          Positioned(
-            top: MediaQuery.of(context).size.height * 0.04,
-            right: 16,
-            child: IconButton(
-              icon: const Icon(Icons.bug_report, color: Colors.blue, size: 28),
-              tooltip: 'Debug datos',
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder:
-                      (context) => AlertDialog(
-                        title: const Text('Debug - Datos de Usuario'),
-                        content: const Text('¿Qué quieres hacer?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () async {
-                              Navigator.pop(context);
-                              await AuthUtils.debugAllStoredData();
-                              await _loadUserInfo();
-                            },
-                            child: const Text('Ver datos guardados'),
-                          ),
-                          TextButton(
-                            onPressed: () async {
-                              Navigator.pop(context);
-                              await _testUserData();
-                            },
-                            child: const Text('Probar con datos simulados'),
-                          ),
-                          TextButton(
-                            onPressed: () async {
-                              Navigator.pop(context);
-                              await AuthUtils.clearAuthData();
-                              await _loadUserInfo();
-                            },
-                            child: const Text('Limpiar datos'),
-                          ),
-                        ],
-                      ),
-                );
-              },
-            ),
-          ),
+          // ...existing code...
           // Contenido principal
           SafeArea(
             child: Padding(
@@ -439,7 +358,7 @@ class _HomePageState extends State<HomePage>
                       style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         color: mainBlue,
                         fontWeight: FontWeight.bold,
-                        fontSize: isMobile ? 28 : 36,
+                        fontSize: isMobile ? 24 : 32, // más pequeño en móvil
                       ),
                     ),
                     if (_userName != null && _userName!.isNotEmpty) ...[
@@ -451,20 +370,9 @@ class _HomePageState extends State<HomePage>
                         ).textTheme.displayLarge?.copyWith(
                           color: mainRed,
                           fontWeight: FontWeight.bold,
-                          fontSize: isMobile ? 24 : 32,
+                          fontSize: isMobile ? 18 : 26, // más pequeño en móvil
                         ),
                       ),
-                      if (_userEmail != null && _userEmail!.isNotEmpty)
-                        Text(
-                          _userEmail!,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodyLarge?.copyWith(
-                            color: mainBlue.withOpacity(0.8),
-                            fontSize: isMobile ? 14 : 16,
-                          ),
-                        ),
                     ],
                     const SizedBox(height: 24),
                     // Menú responsive
@@ -547,7 +455,7 @@ class _HomePageState extends State<HomePage>
                         } else if (ResponsiveUtils.isTablet(context)) {
                           // Tablet: scroll horizontal, cuadros medianos
                           return SizedBox(
-                            height: 160,
+                            height: 120,
                             child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
@@ -557,11 +465,11 @@ class _HomePageState extends State<HomePage>
                                         .map(
                                           (card) => Padding(
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 8.0,
+                                              horizontal: 6.0,
                                             ),
                                             child: SizedBox(
-                                              width: 140,
-                                              height: 140,
+                                              width: 90,
+                                              height: 90,
                                               child: card,
                                             ),
                                           ),
@@ -571,16 +479,24 @@ class _HomePageState extends State<HomePage>
                             ),
                           );
                         } else {
-                          // Móvil: grid vertical, muestra todas las opciones
+                          // Móvil: grid vertical, cuadros aún más pequeños y menos espacio
                           return Expanded(
                             child: GridView.count(
                               shrinkWrap: true,
+                              padding: EdgeInsets.zero,
                               physics: const AlwaysScrollableScrollPhysics(),
                               crossAxisCount: 2,
-                              crossAxisSpacing: spacing * 2,
-                              mainAxisSpacing: spacing * 2,
-                              childAspectRatio: 1,
-                              children: optionCards,
+                              crossAxisSpacing: 2,
+                              mainAxisSpacing: 2,
+                              childAspectRatio: 1.2, // más bajo
+                              children:
+                                  optionCards.map((card) {
+                                    return SizedBox(
+                                      width: 54,
+                                      height: 54,
+                                      child: card,
+                                    );
+                                  }).toList(),
                             ),
                           );
                         }
@@ -616,29 +532,29 @@ class _HomeOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveUtils.isMobile(context);
-    final iconSize = isMobile ? 38.0 : 48.0;
-    final fontSize = isMobile ? 15.0 : 18.0;
+    final iconSize = isMobile ? 25.0 : 48.0;
+    final fontSize = isMobile ? 15.0 : 20.0;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.all(6),
+        margin: const EdgeInsets.all(1),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
             ),
           ],
-          border: Border.all(color: color.withAlpha(46), width: 2),
+          border: Border.all(color: color.withAlpha(20), width: 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color, size: iconSize),
-            const SizedBox(height: 12),
+            const SizedBox(height: 3),
             Text(
               label,
               textAlign: TextAlign.center,
@@ -647,6 +563,8 @@ class _HomeOptionCard extends StatelessWidget {
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

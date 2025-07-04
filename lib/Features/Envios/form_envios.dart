@@ -39,23 +39,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       TextEditingController();
 
   String? _destinatarioTipoDoc;
-  String? _destinatarioEstado;
-  String? _destinatarioMunicipio;
-  String? _destinatarioCiudad;
 
   int _tipoEntrega = 0; // 0: Agencia, 1: Domicilio, 2: Plataforma
   dynamic _selectedAgencia; // Agencia seleccionada para entrega
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
-  bool? _resguardo = false;
+  bool _resguardo = false;
 
   final TextEditingController _destinatarioContenidoController =
-      TextEditingController();
-  final TextEditingController _destinatarioPesoController =
-      TextEditingController();
-  final TextEditingController _destinatarioMedidaController =
-      TextEditingController();
-  final TextEditingController _destinatarioNroCuponesController =
       TextEditingController();
 
   // Listas dinámicas para estados, municipios
@@ -90,9 +81,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
       final response = await http.get(Uri.parse('$apiUrl/api/estados'));
 
-      print('Estados Response Status: ${response.statusCode}');
-      print('Estados Response Body: ${response.body}');
-
       if (response.statusCode == 200) {
         final List data = jsonDecode(response.body);
         setState(() {
@@ -103,12 +91,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                   )
                   .toList();
         });
-        print('Estados cargados: $_estados');
-      } else {
-        print('Error fetching estados: ${response.statusCode}');
       }
     } catch (e) {
-      print('Exception fetching estados: $e');
+      // Error fetching estados
     }
   }
 
@@ -118,9 +103,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       final response = await http.get(
         Uri.parse('$apiUrl/api/municipios?estado_id=$estadoId'),
       );
-
-      print('Municipios Response Status: ${response.statusCode}');
-      print('Municipios Response Body: ${response.body}');
 
       if (response.statusCode == 200) {
         final List data = jsonDecode(response.body);
@@ -132,12 +114,24 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                   )
                   .toList();
         });
-        print('Municipios cargados para estado $estadoId: $_municipios');
-      } else {
-        print('Error fetching municipios: ${response.statusCode}');
       }
     } catch (e) {
-      print('Exception fetching municipios: $e');
+      // Error fetching municipios
+    }
+  }
+
+  Future<void> _fetchAgencias(int estadoId) async {
+    try {
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(
+        Uri.parse('$apiUrl/api/agencias?estado_id=$estadoId'),
+      );
+
+      if (response.statusCode == 200) {
+        // Agencias fetched successfully
+      }
+    } catch (e) {
+      // Error fetching agencias
     }
   }
 
@@ -150,9 +144,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     _destinatarioEmailController.dispose();
     _destinatarioDireccionController.dispose();
     _destinatarioContenidoController.dispose();
-    _destinatarioPesoController.dispose();
-    _destinatarioMedidaController.dispose();
-    _destinatarioNroCuponesController.dispose();
     _parroquiaController.dispose();
     super.dispose();
   }
@@ -166,147 +157,136 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       backgroundColor: Colors.white,
-      body: NotificationListener<ScrollNotification>(
-        onNotification: (scrollNotification) {
-          // Prevenir rebuilds innecesarios que pueden causar errores de ParentDataWidget
-          return true;
-        },
-        child: ResponsiveUtils.responsiveCenter(
-          context: context,
-          child: Container(
-            color: Colors.white,
-            child: Theme(
-              data: ThemeData(
-                colorScheme: ColorScheme.light(
-                  primary: const Color(0xFF413D60),
-                ),
+      body: ResponsiveUtils.responsiveCenter(
+        context: context,
+        child: Container(
+          color: Colors.white,
+          child: Theme(
+            data: ThemeData(
+              colorScheme: ColorScheme.light(primary: const Color(0xFF413D60)),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
               ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: ResponsiveUtils.getResponsiveCardWidth(context),
-                ),
-                child: Builder(
-                  builder: (context) {
-                    return Stepper(
-                      currentStep: _currentStep,
-                      onStepContinue: () async {
-                        if (_currentStep < 1) {
-                          if (_formKey.currentState!.validate()) {
-                            setState(() => _currentStep += 1);
-                          }
-                        } else {
-                          if (_formKey.currentState!.validate()) {
-                            await _guardarDatosDestinatario();
-                            await _enviarEnvioAlBackend();
-                          }
-                        }
-                      },
-                      onStepCancel: () {
-                        if (_currentStep > 0) {
-                          setState(() => _currentStep -= 1);
-                        }
-                      },
-                      steps: [
-                        Step(
-                          title: Text('Datos del Destinatario'),
-                          content: _buildDestinatarioForm(),
-                          isActive: _currentStep >= 0,
-                        ),
-                        Step(
-                          title: Text('Confirmación'),
-                          content: _buildResumen(),
-                          isActive: _currentStep >= 1,
-                        ),
-                      ],
-                      controlsBuilder: (context, details) {
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 20),
-                          child:
-                              ResponsiveUtils.isMobile(context)
-                                  ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (_currentStep != 0)
-                                        ElevatedButton(
-                                          onPressed: details.onStepCancel,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(
-                                              0xFF413D60,
-                                            ),
-                                            foregroundColor: Colors.white,
-                                            minimumSize: const Size(
-                                              double.infinity,
-                                              48,
-                                            ),
-                                          ),
-                                          child: const Text('Atrás'),
-                                        ),
-                                      if (_currentStep != 0)
-                                        const SizedBox(height: 10),
-                                      ElevatedButton(
-                                        onPressed: details.onStepContinue,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFF413D60,
-                                          ),
-                                          foregroundColor: Colors.white,
-                                          minimumSize: const Size(
-                                            double.infinity,
-                                            48,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          _currentStep == 1
-                                              ? 'Confirmar Envío'
-                                              : 'Siguiente',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                  : Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      if (_currentStep != 0)
-                                        ElevatedButton(
-                                          onPressed: details.onStepCancel,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.grey,
-                                            foregroundColor: Colors.white,
-                                            minimumSize: const Size(120, 48),
-                                          ),
-                                          child: const Text('Atrás'),
-                                        ),
-                                      if (_currentStep != 0)
-                                        const SizedBox(width: 15),
-                                      ElevatedButton(
-                                        onPressed: details.onStepContinue,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(
-                                            0xFF413D60,
-                                          ),
-                                          foregroundColor: Colors.white,
-                                          minimumSize: const Size(150, 48),
-                                        ),
-                                        child: Text(
-                                          _currentStep == 1
-                                              ? 'Confirmar Envío'
-                                              : 'Siguiente',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+              child: Stepper(
+                currentStep: _currentStep,
+                onStepContinue: () async {
+                  if (_currentStep < 1) {
+                    if (_formKey.currentState!.validate()) {
+                      // Validar que se haya seleccionado una agencia si el tipo de entrega es agencia
+                      if (_tipoEntrega == 0 && _selectedAgencia == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Por favor selecciona una agencia para la entrega',
+                            ),
+                            backgroundColor: Colors.red,
+                          ),
                         );
-                      },
-                    );
-                  },
-                ),
+                        return;
+                      }
+                      setState(() => _currentStep += 1);
+                    }
+                  } else {
+                    if (_formKey.currentState!.validate()) {
+                      await _guardarDatosDestinatario();
+                      await _enviarEnvioAlBackend();
+                    }
+                  }
+                },
+                onStepCancel: () {
+                  if (_currentStep > 0) {
+                    setState(() => _currentStep -= 1);
+                  }
+                },
+                steps: [
+                  Step(
+                    title: const Text('Datos del Destinatario'),
+                    content: _buildDestinatarioForm(),
+                    isActive: _currentStep >= 0,
+                  ),
+                  Step(
+                    title: const Text('Confirmación'),
+                    content: _buildResumen(),
+                    isActive: _currentStep >= 1,
+                  ),
+                ],
+                controlsBuilder: (context, details) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child:
+                        ResponsiveUtils.isMobile(context)
+                            ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_currentStep != 0)
+                                  ElevatedButton(
+                                    onPressed: details.onStepCancel,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF413D60),
+                                      foregroundColor: Colors.white,
+                                      minimumSize: const Size(
+                                        double.infinity,
+                                        48,
+                                      ),
+                                    ),
+                                    child: const Text('Atrás'),
+                                  ),
+                                if (_currentStep != 0)
+                                  const SizedBox(height: 10),
+                                ElevatedButton(
+                                  onPressed: details.onStepContinue,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF413D60),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      48,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _currentStep == 1
+                                        ? 'Confirmar Envío'
+                                        : 'Siguiente',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            )
+                            : Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (_currentStep != 0)
+                                  ElevatedButton(
+                                    onPressed: details.onStepCancel,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.grey,
+                                      foregroundColor: Colors.white,
+                                      minimumSize: const Size(120, 48),
+                                    ),
+                                    child: const Text('Atrás'),
+                                  ),
+                                if (_currentStep != 0)
+                                  const SizedBox(width: 15),
+                                ElevatedButton(
+                                  onPressed: details.onStepContinue,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF413D60),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(150, 48),
+                                  ),
+                                  child: Text(
+                                    _currentStep == 1
+                                        ? 'Confirmar Envío'
+                                        : 'Siguiente',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                  );
+                },
               ),
             ),
           ),
@@ -322,51 +302,60 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         physics: const ClampingScrollPhysics(),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            double width = constraints.maxWidth;
-            bool isMobile = width < 500;
-            return RepaintBoundary(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildTipoEntrega(),
-                  // Selector de agencia si el tipo de entrega es agencia
-                  if (_tipoEntrega == 0) ...[
-                    SizedBox(height: 16),
-                    AgenciaSelector(
-                      selectedAgencia: _selectedAgencia,
-                      onAgenciaSelected: (agencia) {
-                        setState(() {
-                          _selectedAgencia = agencia;
-                        });
-                      },
-                      label: 'Agencia de Entrega',
-                      hint: 'Seleccionar agencia donde se entregará el paquete',
-                      required: true,
-                    ),
-                  ],
-                  SizedBox(height: 10),
-                  Text(
-                    'Datos Destinatario',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red[700],
-                    ),
+            bool isMobile = constraints.maxWidth < 500;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTipoEntrega(),
+                const SizedBox(height: 16),
+                Text(
+                  'Datos Destinatario',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red[700],
                   ),
-                  SizedBox(height: 10),
-                  isMobile
-                      ? Column(
-                        children: [
-                          _buildDropdownField(
+                ),
+                const SizedBox(height: 16),
+
+                // Tipo de documento y cédula
+                isMobile
+                    ? Column(
+                      children: [
+                        _buildDropdownField(
+                          value: _destinatarioTipoDoc,
+                          hint: 'Tipo Documento*',
+                          items: const ['V', 'E', 'J', 'P'],
+                          onChanged:
+                              (value) =>
+                                  setState(() => _destinatarioTipoDoc = value),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextFormField(
+                          controller: _destinatarioDocController,
+                          label: 'Cédula / RIF*',
+                          hint: 'Ej: 12345678',
+                          validator:
+                              (value) =>
+                                  value!.isEmpty ? 'Campo requerido' : null,
+                        ),
+                      ],
+                    )
+                    : Row(
+                      children: [
+                        Expanded(
+                          child: _buildDropdownField(
                             value: _destinatarioTipoDoc,
                             hint: 'Tipo Documento*',
-                            items: ['V', 'E', 'J', 'P'],
+                            items: const ['V', 'E', 'J', 'P'],
                             onChanged:
                                 (value) => setState(
                                   () => _destinatarioTipoDoc = value,
                                 ),
                           ),
-                          SizedBox(height: 10),
-                          _buildTextFormField(
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTextFormField(
                             controller: _destinatarioDocController,
                             label: 'Cédula / RIF*',
                             hint: 'Ej: 12345678',
@@ -374,57 +363,77 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                          SizedBox(height: 10),
-                          _buildTextFormField(
+                        ),
+                      ],
+                    ),
+                const SizedBox(height: 16),
+
+                // Nombre y apellido
+                isMobile
+                    ? Column(
+                      children: [
+                        _buildTextFormField(
+                          controller: _destinatarioNombreController,
+                          label: 'Nombre*',
+                          validator:
+                              (value) =>
+                                  value!.isEmpty ? 'Campo requerido' : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextFormField(
+                          controller: _destinatarioApellidoController,
+                          label: 'Apellido',
+                        ),
+                      ],
+                    )
+                    : Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextFormField(
                             controller: _destinatarioNombreController,
                             label: 'Nombre*',
                             validator:
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                        ],
-                      )
-                      : Row(
-                        children: [
-                          Flexible(
-                            child: _buildDropdownField(
-                              value: _destinatarioTipoDoc,
-                              hint: 'Tipo Documento*',
-                              items: ['V', 'E', 'J', 'P'],
-                              onChanged:
-                                  (value) => setState(
-                                    () => _destinatarioTipoDoc = value,
-                                  ),
-                            ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTextFormField(
+                            controller: _destinatarioApellidoController,
+                            label: 'Apellido',
                           ),
-                          SizedBox(width: 10),
-                          Flexible(
-                            child: _buildTextFormField(
-                              controller: _destinatarioDocController,
-                              label: 'Cédula / RIF*',
-                              hint: 'Ej: 12345678',
-                              validator:
-                                  (value) =>
-                                      value!.isEmpty ? 'Campo requerido' : null,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Flexible(
-                            child: _buildTextFormField(
-                              controller: _destinatarioNombreController,
-                              label: 'Nombre*',
-                              validator:
-                                  (value) =>
-                                      value!.isEmpty ? 'Campo requerido' : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                  SizedBox(height: 15),
-                  isMobile
-                      ? Column(
-                        children: [
-                          _buildTextFormField(
+                        ),
+                      ],
+                    ),
+                const SizedBox(height: 16),
+
+                // Teléfono y email
+                isMobile
+                    ? Column(
+                      children: [
+                        _buildTextFormField(
+                          controller: _destinatarioTelefonoController,
+                          label: 'Teléfono*',
+                          hint: 'Ej: 04245555555',
+                          keyboardType: TextInputType.phone,
+                          validator:
+                              (value) =>
+                                  value!.isEmpty ? 'Campo requerido' : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextFormField(
+                          controller: _destinatarioEmailController,
+                          label: 'Correo',
+                          hint: 'Ej: correo@gmail.com',
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                      ],
+                    )
+                    : Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextFormField(
                             controller: _destinatarioTelefonoController,
                             label: 'Teléfono*',
                             hint: 'Ej: 04245555555',
@@ -433,121 +442,81 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                 (value) =>
                                     value!.isEmpty ? 'Campo requerido' : null,
                           ),
-                          SizedBox(height: 10),
-                          _buildTextFormField(
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTextFormField(
                             controller: _destinatarioEmailController,
                             label: 'Correo',
                             hint: 'Ej: correo@gmail.com',
                             keyboardType: TextInputType.emailAddress,
                           ),
-                          SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Checkbox(
-                                value: _resguardo ?? false,
-                                onChanged:
-                                    (val) => setState(() => _resguardo = val),
-                              ),
-                              Text('Resguardo'),
-                            ],
-                          ),
-                        ],
-                      )
-                      : Row(
-                        children: [
-                          Flexible(
-                            child: _buildTextFormField(
-                              controller: _destinatarioTelefonoController,
-                              label: 'Teléfono*',
-                              hint: 'Ej: 04245555555',
-                              keyboardType: TextInputType.phone,
-                              validator:
-                                  (value) =>
-                                      value!.isEmpty ? 'Campo requerido' : null,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Flexible(
-                            child: _buildTextFormField(
-                              controller: _destinatarioEmailController,
-                              label: 'Correo',
-                              hint: 'Ej: correo@gmail.com',
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Column(
-                            children: [
-                              Checkbox(
-                                value: _resguardo ?? false,
-                                onChanged:
-                                    (val) => setState(() => _resguardo = val),
-                              ),
-                              Text('Resguardo'),
-                            ],
-                          ),
-                        ],
-                      ),
-                  SizedBox(height: 15),
-                  isMobile
-                      ? Column(
-                        children: [
-                          _buildLocationSelectors(),
-                          SizedBox(height: 10),
-                          _buildTextFormField(
-                            controller: _destinatarioDireccionController,
-                            label: 'Dirección*',
-                            validator:
-                                (value) =>
-                                    value!.isEmpty ? 'Campo requerido' : null,
-                          ),
-                        ],
-                      )
-                      : Row(
-                        children: [
-                          Flexible(child: _buildLocationSelectors()),
-                          SizedBox(width: 10),
-                          Flexible(
-                            flex: 2,
-                            child: _buildTextFormField(
-                              controller: _destinatarioDireccionController,
-                              label: 'Dirección*',
-                              validator:
-                                  (value) =>
-                                      value!.isEmpty ? 'Campo requerido' : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                  SizedBox(height: 15),
-                  isMobile
-                      ? Column(
-                        children: [
-                          _buildTextFormField(
-                            controller: _destinatarioContenidoController,
-                            label: 'Contenido*',
-                            validator:
-                                (value) =>
-                                    value!.isEmpty ? 'Campo requerido' : null,
-                          ),
-                        ],
-                      )
-                      : Row(
-                        children: [
-                          Flexible(
-                            child: _buildTextFormField(
-                              controller: _destinatarioContenidoController,
-                              label: 'Declaracion de Contenido*',
-                              validator:
-                                  (value) =>
-                                      value!.isEmpty ? 'Campo requerido' : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                  SizedBox(height: 15),
+                        ),
+                      ],
+                    ),
+                const SizedBox(height: 16),
+
+                // Selectores de ubicación
+                _buildLocationSelectors(),
+                const SizedBox(height: 16),
+
+                // Dirección
+                _buildTextFormField(
+                  controller: _destinatarioDireccionController,
+                  label: 'Dirección*',
+                  validator:
+                      (value) => value!.isEmpty ? 'Campo requerido' : null,
+                ),
+                const SizedBox(height: 16),
+
+                // Selector de agencia (solo si tipo de entrega es agencia y se ha completado la ubicación)
+                if (_tipoEntrega == 0 &&
+                    _selectedEstado != null &&
+                    _selectedMunicipio != null &&
+                    _parroquiaController.text.isNotEmpty) ...[
+                  AgenciaSelector(
+                    selectedAgencia: _selectedAgencia,
+                    onAgenciaSelected: (agencia) {
+                      setState(() {
+                        _selectedAgencia = agencia;
+                      });
+                    },
+                    label: 'Agencia de Entrega*',
+                    hint: 'Seleccionar agencia donde se entregará el paquete',
+                    required: true,
+                  ),
+                  const SizedBox(height: 16),
                 ],
-              ),
+
+                // Contenido y resguardo
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextFormField(
+                        controller: _destinatarioContenidoController,
+                        label: 'Declaración de Contenido*',
+                        validator:
+                            (value) =>
+                                value!.isEmpty ? 'Campo requerido' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Column(
+                      children: [
+                        Checkbox(
+                          value: _resguardo,
+                          onChanged:
+                              (val) =>
+                                  setState(() => _resguardo = val ?? false),
+                          activeColor: const Color(0xFF413D60),
+                        ),
+                        const Text('Resguardo'),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+              ],
             );
           },
         ),
@@ -560,26 +529,26 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Remitente',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           _buildResumenItem('Nombre:', _remitenteNombre),
           _buildResumenItem('Documento:', _remitenteDoc),
           _buildResumenItem('Ciudad:', _remitenteCiudad),
           _buildResumenItem('Teléfono:', _remitenteTelefono),
           _buildResumenItem('Email:', _remitenteEmail),
 
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           Divider(height: 1, color: Colors.grey[400]),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-          Text(
+          const Text(
             'Destinatario',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           _buildResumenItem('Nombre:', _destinatarioNombreController.text),
           _buildResumenItem(
             'Documento:',
@@ -630,7 +599,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             'Contenido:',
             _destinatarioContenidoController.text,
           ),
-          if (_resguardo == true) _buildResumenItem('Resguardo:', 'Sí'),
+          if (_resguardo) _buildResumenItem('Resguardo:', 'Sí'),
         ],
       ),
     );
@@ -641,11 +610,11 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: RichText(
         text: TextSpan(
-          style: TextStyle(color: Colors.black, fontSize: 16),
+          style: const TextStyle(color: Colors.black, fontSize: 16),
           children: [
             TextSpan(
               text: '$label ',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             TextSpan(text: value.isNotEmpty ? value : 'No especificado'),
           ],
@@ -736,13 +705,13 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
   Widget _buildTipoEntrega() {
     return Card(
-      margin: EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'Tipo de entrega',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -761,7 +730,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                             // No limpiar agencia si se selecciona entrega en agencia
                           });
                         },
-                        title: Text('Entrega en Agencia'),
+                        title: const Text('Entrega en Agencia'),
+                        activeColor: const Color(0xFF413D60),
                       ),
                       RadioListTile(
                         value: 1,
@@ -773,7 +743,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                             _selectedAgencia = null;
                           });
                         },
-                        title: Text('Entrega en Domicilio'),
+                        title: const Text('Entrega en Domicilio'),
+                        activeColor: const Color(0xFF413D60),
                       ),
                     ],
                   );
@@ -790,7 +761,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                               // No limpiar agencia si se selecciona entrega en agencia
                             });
                           },
-                          title: Text('Entrega en Agencia'),
+                          title: const Text('Entrega en Agencia'),
+                          activeColor: const Color(0xFF413D60),
                         ),
                       ),
                       Flexible(
@@ -804,7 +776,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                               _selectedAgencia = null;
                             });
                           },
-                          title: Text('Entrega en Domicilio'),
+                          title: const Text('Entrega en Domicilio'),
+                          activeColor: const Color(0xFF413D60),
                         ),
                       ),
                       Flexible(
@@ -818,7 +791,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                               _selectedAgencia = null;
                             });
                           },
-                          title: Text('Entrega en Agencia Plataforma'),
+                          title: const Text('Entrega en Agencia Plataforma'),
+                          activeColor: const Color(0xFF413D60),
                         ),
                       ),
                     ],
@@ -838,9 +812,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         InkWell(
           onTap: () => _showLocationSelector('estado'),
           child: Container(
-            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
             decoration: BoxDecoration(
-              border: Border.all(color: Color(0xFF413D60)),
+              border: Border.all(color: const Color(0xFF413D60)),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Row(
@@ -851,12 +825,12 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                   style: TextStyle(
                     color:
                         _selectedEstado != null
-                            ? Color(0xFF413D60)
+                            ? const Color(0xFF413D60)
                             : Colors.grey[700],
                     fontSize: 16,
                   ),
                 ),
-                Icon(
+                const Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
                   color: Color(0xFF413D60),
@@ -865,14 +839,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             ),
           ),
         ),
-        SizedBox(height: 15),
+        const SizedBox(height: 15),
         if (_selectedEstado != null)
           InkWell(
             onTap: () => _showLocationSelector('municipio'),
             child: Container(
-              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
               decoration: BoxDecoration(
-                border: Border.all(color: Color(0xFF413D60)),
+                border: Border.all(color: const Color(0xFF413D60)),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Row(
@@ -883,12 +857,12 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     style: TextStyle(
                       color:
                           _selectedMunicipio != null
-                              ? Color(0xFF413D60)
+                              ? const Color(0xFF413D60)
                               : Colors.grey[700],
                       fontSize: 16,
                     ),
                   ),
-                  Icon(
+                  const Icon(
                     Icons.arrow_forward_ios,
                     size: 16,
                     color: Color(0xFF413D60),
@@ -898,7 +872,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             ),
           ),
         if (_selectedMunicipio != null) ...[
-          SizedBox(height: 15),
+          const SizedBox(height: 15),
           _buildTextFormField(
             controller: _parroquiaController,
             label: 'Parroquia*',
@@ -942,7 +916,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       _selectedMunicipio = null;
                       _municipios = [];
                       _parroquiaController.clear();
-                      if (value != null) _fetchMunicipios(value['id']);
+                      _selectedAgencia = null;
+                      _fetchMunicipios(value['id']);
+                      _fetchAgencias(value['id']);
                       break;
                     case 'municipio':
                       _selectedMunicipio = value;
@@ -1008,12 +984,15 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       'destinatario_apellido',
       _destinatarioApellidoController.text,
     );
-    await prefs.setString('destinatario_estado', _destinatarioEstado ?? '');
+    await prefs.setString(
+      'destinatario_estado',
+      _selectedEstado?['nombre'] ?? '',
+    );
     await prefs.setString(
       'destinatario_municipio',
-      _destinatarioMunicipio ?? '',
+      _selectedMunicipio?['nombre'] ?? '',
     );
-    await prefs.setString('destinatario_ciudad', _destinatarioCiudad ?? '');
+    await prefs.setString('destinatario_ciudad', '');
     await prefs.setString(
       'destinatario_telefono',
       _destinatarioTelefonoController.text,
@@ -1070,10 +1049,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       },
     };
 
-    print('Enviando datos al backend:');
-    print('URL: $apiUrl/api/envios');
-    print('Data: ${jsonEncode(envioData)}');
-
     final response = await http.post(
       Uri.parse('$apiUrl/api/envios'),
       headers: {'Content-Type': 'application/json'},
@@ -1095,7 +1070,10 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage), duration: Duration(seconds: 5)),
+        SnackBar(
+          content: Text(errorMessage),
+          duration: const Duration(seconds: 5),
+        ),
       );
     }
   }
@@ -1157,11 +1135,11 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF413D60),
       appBar: AppBar(
-        title: Text(widget.title, style: TextStyle(color: Colors.white)),
+        title: Text(widget.title, style: const TextStyle(color: Colors.white)),
         backgroundColor: const Color(0xFF413D60),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () {
             FocusScope.of(context).unfocus();
             Navigator.pop(context);
@@ -1179,11 +1157,11 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
               child: TextField(
                 controller: _searchController,
                 onChanged: _filterItems,
-                style: TextStyle(color: Colors.white),
+                style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'Buscar...',
-                  hintStyle: TextStyle(color: Colors.white70),
-                  prefixIcon: Icon(Icons.search, color: Colors.white),
+                  hintStyle: const TextStyle(color: Colors.white70),
+                  prefixIcon: const Icon(Icons.search, color: Colors.white),
                   filled: true,
                   fillColor: Colors.white.withOpacity(0.1),
                   border: OutlineInputBorder(
@@ -1192,11 +1170,11 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.white24),
+                    borderSide: const BorderSide(color: Colors.white24),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.white),
+                    borderSide: const BorderSide(color: Colors.white),
                   ),
                 ),
               ),

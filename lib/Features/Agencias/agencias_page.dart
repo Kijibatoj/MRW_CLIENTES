@@ -524,7 +524,7 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: isMobile ? 16 : 18, color: mainBlue.withOpacity(0.7)),
+        Icon(icon, size: isMobile ? 16 : 18, color: mainBlue.withAlpha(178)),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
