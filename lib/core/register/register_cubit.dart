@@ -4,6 +4,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../utils/auth_utils.dart';
+
 part 'register_state.dart';
 
 class RegisterCubit extends Cubit<RegisterState> {
@@ -25,24 +27,12 @@ class RegisterCubit extends Cubit<RegisterState> {
         final responseData = jsonDecode(response.body);
 
         // Guardar token y datos del usuario si vienen en la respuesta
-        if (responseData['token'] != null) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('token', responseData['token']);
-
-          if (responseData['usuario'] != null) {
-            await prefs.setString(
-              'user_data',
-              json.encode(responseData['usuario']),
-            );
-
-            // Guardar datos específicos para el formulario de envíos
-            final userData = responseData['usuario'];
-            await prefs.setString('user_name', userData['nombre'] ?? '');
-            await prefs.setString('documento', userData['documento'] ?? '');
-            await prefs.setString('telefono', userData['telefono'] ?? '');
-            await prefs.setString('user_email', userData['correo'] ?? '');
-            await prefs.setString('ciudad', userData['ciudad'] ?? '');
-          }
+        if (responseData['token'] != null && responseData['usuario'] != null) {
+          // Usar el nuevo sistema de AuthUtils para guardar la sesión
+          await AuthUtils.saveUserSession(
+            token: responseData['token'],
+            userData: responseData['usuario'],
+          );
         }
 
         emit(RegisterSuccess(responseData));

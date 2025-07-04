@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/auth_utils.dart';
 part 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
@@ -52,12 +53,13 @@ class LoginCubit extends Cubit<LoginState> {
             emit(LoginError('Respuesta del servidor inválida'));
             return;
           }
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('token', responseData['token']);
-          await prefs.setString(
-            'user_data',
-            json.encode(responseData['usuario']),
+
+          // Usar el nuevo sistema de AuthUtils para guardar la sesión
+          await AuthUtils.saveUserSession(
+            token: responseData['token'],
+            userData: responseData['usuario'],
           );
+
           emit(LoginSuccess(responseData));
           break;
 

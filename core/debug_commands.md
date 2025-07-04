@@ -136,6 +136,31 @@ gofmt -l ./models/
 go run seed_venezuela.go
 ```
 
+### ⚡ NUEVO MIGRATE UNIFICADO INTELIGENTE
+```bash
+# 🚀 Migrate unificado que valida y corrige automáticamente toda la estructura
+go run migrate.go
+
+# Este nuevo migrate:
+# ✅ Detecta automáticamente qué columnas/tablas faltan
+# ✅ Aplica fixes específicos conocidos (ciudad, destinatario_id, etc.)
+# ✅ Valida relaciones y foreign keys
+# ✅ Funciona con BD nuevas y existentes
+# ✅ No modifica datos existentes, solo estructura
+# ✅ Incluye validación final completa
+```
+
+### Verificar estructura de tabla usuarios
+```sql
+-- Conectar a PostgreSQL y verificar estructura
+\d usuarios
+
+-- Verificar columnas específicas
+SELECT column_name, data_type, is_nullable 
+FROM information_schema.columns 
+WHERE table_name = 'usuarios';
+```
+
 ## 7. Logs de Debugging
 
 ### Ver logs en tiempo real

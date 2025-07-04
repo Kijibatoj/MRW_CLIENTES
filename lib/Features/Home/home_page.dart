@@ -14,6 +14,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage>
     with SingleTickerProviderStateMixin {
   String? _userName;
+  String? _userEmail;
   AnimationController? _waveController;
 
   @override
@@ -27,8 +28,15 @@ class _HomePageState extends State<HomePage>
   }
 
   Future<void> _checkOnboardingAndLoadUser() async {
+    print('🔍 _checkOnboardingAndLoadUser: Iniciando verificación...');
+
     final seen = await AuthUtils.isOnboardingSeen();
+    print('🔍 _checkOnboardingAndLoadUser: Onboarding visto? $seen');
+
     if (!seen) {
+      print(
+        '❌ _checkOnboardingAndLoadUser: Onboarding NO visto, redirigiendo...',
+      );
       if (mounted) {
         Navigator.of(
           context,
@@ -37,7 +45,11 @@ class _HomePageState extends State<HomePage>
         return;
       }
     }
-    await _loadUserName();
+
+    print(
+      '✅ _checkOnboardingAndLoadUser: Onboarding OK, cargando información de usuario...',
+    );
+    await _loadUserInfo();
   }
 
   @override
@@ -46,11 +58,42 @@ class _HomePageState extends State<HomePage>
     super.dispose();
   }
 
-  Future<void> _loadUserName() async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> _loadUserInfo() async {
+    print('🔍 _loadUserInfo: Iniciando carga de información del usuario...');
+
+    // Debug: Mostrar todos los datos guardados
+    await AuthUtils.debugAllStoredData();
+
+    // Verificar si el usuario está autenticado
+    final isAuthenticated = await AuthUtils.isUserAuthenticated();
+    print('🔍 _loadUserInfo: Usuario autenticado? $isAuthenticated');
+
+    if (!isAuthenticated) {
+      print('❌ _loadUserInfo: Usuario NO autenticado, redirigiendo a login...');
+      if (mounted) {
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).pushReplacementNamed('/login');
+        return;
+      }
+    }
+
+    // Obtener información del usuario
+    final userName = await AuthUtils.getUserName();
+    final userEmail = await AuthUtils.getUserEmail();
+
+    print('🔍 _loadUserInfo: Nombre obtenido: $userName');
+    print('🔍 _loadUserInfo: Email obtenido: $userEmail');
+
     setState(() {
-      _userName = prefs.getString('user_name') ?? '';
+      _userName = userName;
+      _userEmail = userEmail;
     });
+
+    print(
+      '🔍 _loadUserInfo: Estado actualizado - _userName: $_userName, _userEmail: $_userEmail',
+    );
   }
 
   Future<void> _logout() async {
@@ -221,6 +264,39 @@ class _HomePageState extends State<HomePage>
     );
   }
 
+  Future<void> _testUserData() async {
+    print('🧪 _testUserData: Simulando datos de usuario para testing...');
+
+    // Marcar onboarding como visto
+    await AuthUtils.markOnboardingSeen();
+
+    // Datos de prueba
+    const testUserData = {
+      'nombre': 'Usuario de Prueba',
+      'correo': 'test@example.com',
+      'documento': '12345678',
+      'telefono': '1234567890',
+      'ciudad': 'Caracas',
+    };
+
+    const testToken = 'test_token_1234567890abcdef';
+
+    // Guardar datos de prueba
+    await AuthUtils.saveUserSession(token: testToken, userData: testUserData);
+
+    // Recargar datos
+    await _loadUserInfo();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Datos de prueba guardados y cargados'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsivePadding(context);
@@ -302,6 +378,50 @@ class _HomePageState extends State<HomePage>
               onPressed: _logout,
             ),
           ),
+          // Botón de debug temporal
+          Positioned(
+            top: MediaQuery.of(context).size.height * 0.04,
+            right: 16,
+            child: IconButton(
+              icon: const Icon(Icons.bug_report, color: Colors.blue, size: 28),
+              tooltip: 'Debug datos',
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder:
+                      (context) => AlertDialog(
+                        title: const Text('Debug - Datos de Usuario'),
+                        content: const Text('¿Qué quieres hacer?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () async {
+                              Navigator.pop(context);
+                              await AuthUtils.debugAllStoredData();
+                              await _loadUserInfo();
+                            },
+                            child: const Text('Ver datos guardados'),
+                          ),
+                          TextButton(
+                            onPressed: () async {
+                              Navigator.pop(context);
+                              await _testUserData();
+                            },
+                            child: const Text('Probar con datos simulados'),
+                          ),
+                          TextButton(
+                            onPressed: () async {
+                              Navigator.pop(context);
+                              await AuthUtils.clearAuthData();
+                              await _loadUserInfo();
+                            },
+                            child: const Text('Limpiar datos'),
+                          ),
+                        ],
+                      ),
+                );
+              },
+            ),
+          ),
           // Contenido principal
           SafeArea(
             child: Padding(
@@ -322,7 +442,7 @@ class _HomePageState extends State<HomePage>
                         fontSize: isMobile ? 28 : 36,
                       ),
                     ),
-                    if (_userName != null && _userName!.isNotEmpty)
+                    if (_userName != null && _userName!.isNotEmpty) ...[
                       Text(
                         _userName!,
                         textAlign: TextAlign.center,
@@ -334,6 +454,18 @@ class _HomePageState extends State<HomePage>
                           fontSize: isMobile ? 24 : 32,
                         ),
                       ),
+                      if (_userEmail != null && _userEmail!.isNotEmpty)
+                        Text(
+                          _userEmail!,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodyLarge?.copyWith(
+                            color: mainBlue.withOpacity(0.8),
+                            fontSize: isMobile ? 14 : 16,
+                          ),
+                        ),
+                    ],
                     const SizedBox(height: 24),
                     // Menú responsive
                     LayoutBuilder(
