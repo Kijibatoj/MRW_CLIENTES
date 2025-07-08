@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:debounce_throttle/debounce_throttle.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+import '../../core/utils/alert_service.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -114,8 +115,10 @@ class _RegisterPageState extends State<RegisterPage> {
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Permiso de ubicación denegado.')),
+        AlertService.showError(
+          context,
+          message: 'Permiso de ubicación denegado.',
+          title: 'Error de Permisos',
         );
         return;
       }
@@ -257,13 +260,12 @@ class _RegisterPageState extends State<RegisterPage> {
     return BlocConsumer<RegisterCubit, RegisterState>(
       listener: (context, state) async {
         if (state is RegisterSuccess) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text('Registro exitoso. Verifica tu correo'),
-              ),
-            );
+          AlertService.showSuccess(
+            context,
+            message:
+                'Registro exitoso. Verifica tu correo electrónico para continuar.',
+            title: 'Registro Completado',
+          );
           await _registerUser();
           if (mounted) {
             Navigator.of(context).pushReplacementNamed(
@@ -275,9 +277,11 @@ class _RegisterPageState extends State<RegisterPage> {
             );
           }
         } else if (state is RegisterError) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.message)));
+          AlertService.showError(
+            context,
+            message: state.message,
+            title: 'Error de Registro',
+          );
         }
       },
       builder: (context, state) {

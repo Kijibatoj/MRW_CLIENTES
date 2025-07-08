@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../core/utils/routing_service.dart';
+import '../../core/utils/alert_service.dart';
 
 class AgenciaMapView extends StatefulWidget {
   final dynamic agencia;
@@ -140,14 +141,12 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
       });
 
       if (routePoints == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
+        AlertService.showWarning(
+          context,
+          message:
               'No se pudo obtener ruta por carreteras. Mostrando línea directa.',
-            ),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 3),
-          ),
+          title: 'Ruta Aproximada',
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
@@ -157,12 +156,11 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
       _calculateDirectDistance();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al obtener ruta: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
+        AlertService.showError(
+          context,
+          message: 'Error al obtener ruta: $e',
+          title: 'Error de Navegación',
+          duration: const Duration(seconds: 4),
         );
       }
     }

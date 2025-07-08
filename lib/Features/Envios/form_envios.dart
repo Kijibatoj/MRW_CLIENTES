@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../../core/utils/responsive_utils.dart';
 import '../Agencias/agencia_selector.dart';
 import 'package:debounce_throttle/debounce_throttle.dart';
+import '../../core/utils/alert_service.dart';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -291,13 +292,11 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     if (_formKey.currentState!.validate()) {
                       // Validar que se haya seleccionado una agencia si el tipo de entrega es agencia
                       if (_tipoEntrega == 0 && _selectedAgencia == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
+                        AlertService.showError(
+                          context,
+                          message:
                               'Por favor selecciona una agencia para la entrega',
-                            ),
-                            backgroundColor: Colors.red,
-                          ),
+                          title: 'Agencia Requerida',
                         );
                         return;
                       }
@@ -639,6 +638,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     label: 'Agencia de Entrega*',
                     hint: 'Seleccionar agencia donde se entregará el paquete',
                     required: true,
+                    estadoFilter:
+                        _selectedEstado?['nombre'], // Pass selected state for filtering
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -1102,30 +1103,22 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   }
 
   void _mostrarConfirmacion(BuildContext context) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text(
-              'Envío Registrado',
-              style: TextStyle(color: Color(0xFF413D60)),
-            ),
-            content: const Text(
-              'El envío ha sido registrado exitosamente. Se ha enviado un correo de confirmación al remitente.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context); // Cierra el diálogo
-                  Navigator.pop(context); // Regresa a la pantalla anterior
-                },
-                child: const Text(
-                  'Aceptar',
-                  style: TextStyle(color: Color(0xFF413D60)),
-                ),
-              ),
-            ],
-          ),
+    AlertService.showAlert(
+      context,
+      type: AlertType.success,
+      title: 'Envío Registrado',
+      message:
+          'El envío ha sido registrado exitosamente. Se ha enviado un correo de confirmación al remitente.',
+      actions: [
+        AlertAction(
+          text: 'Aceptar',
+          onPressed: () {
+            AlertService.hideCurrentAlert();
+            Navigator.pop(context); // Regresa a la pantalla anterior
+          },
+          isDestructive: true,
+        ),
+      ],
     );
   }
 
@@ -1167,11 +1160,10 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   Future<void> _enviarEnvioAlBackend() async {
     // Validar que se haya seleccionado una agencia si el tipo de entrega es agencia
     if (_tipoEntrega == 0 && _selectedAgencia == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor selecciona una agencia para la entrega'),
-          backgroundColor: Colors.red,
-        ),
+      AlertService.showError(
+        context,
+        message: 'Por favor selecciona una agencia para la entrega',
+        title: 'Agencia Requerida',
       );
       return;
     }
@@ -1226,11 +1218,10 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
         errorMessage += '\nStatus: ${response.statusCode}';
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          duration: const Duration(seconds: 5),
-        ),
+      AlertService.showError(
+        context,
+        message: errorMessage,
+        title: 'Error al Registrar Envío',
       );
     }
   }

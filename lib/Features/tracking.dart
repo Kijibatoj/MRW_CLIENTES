@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/utils/responsive_utils.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/tracking/tracking_cubit.dart';
+import '../core/utils/alert_service.dart';
 
 class TrackingPage extends StatefulWidget {
   const TrackingPage({Key? key}) : super(key: key);
@@ -52,16 +53,14 @@ class _TrackingPageState extends State<TrackingPage>
 
   bool _validateTrackingNumber(String number) {
     if (number.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor ingresa un código de tracking'),
-          backgroundColor: Colors.red,
-        ),
+      AlertService.showError(
+        context,
+        message: 'Por favor ingresa un código de tracking',
+        title: 'Campo Requerido',
       );
       return false;
     }
 
-    ScaffoldMessenger.of(context).clearSnackBars();
     return true;
   }
 
@@ -320,19 +319,10 @@ class _TrackingPageState extends State<TrackingPage>
                                       _showTracking = false;
                                       _trackingData = null;
                                     });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          state.message,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        backgroundColor: Colors.red,
-                                        duration: const Duration(seconds: 3),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
+                                    AlertService.showError(
+                                      context,
+                                      message: state.message,
+                                      title: 'Error de Tracking',
                                     );
                                   }
                                 },

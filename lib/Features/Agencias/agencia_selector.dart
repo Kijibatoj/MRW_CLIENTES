@@ -11,6 +11,7 @@ class AgenciaSelector extends StatefulWidget {
   final String? label;
   final String? hint;
   final bool required;
+  final String? estadoFilter; // New parameter for filtering by state
 
   const AgenciaSelector({
     Key? key,
@@ -19,6 +20,7 @@ class AgenciaSelector extends StatefulWidget {
     this.label,
     this.hint,
     this.required = false,
+    this.estadoFilter, // Add the state filter parameter
   }) : super(key: key);
 
   @override
@@ -179,7 +181,7 @@ class _AgenciaSelectorState extends State<AgenciaSelector> {
   void _openAgenciaSelector() async {
     // Asegurar que las agencias estén cargadas
     if (!mounted) return;
-    context.read<AgenciasCubit>().getAgencias();
+    context.read<AgenciasCubit>().getAgencias(widget.estadoFilter);
 
     final result = await Navigator.of(
       context,

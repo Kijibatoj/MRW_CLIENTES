@@ -35,6 +35,10 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
+  void _skipToLogin() {
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveUtils.isMobile(context);
@@ -56,6 +60,53 @@ class _SplashScreenState extends State<SplashScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF413D60), Color(0xFF534E7D)],
+                ),
+              ),
+            ),
+          ),
+
+          // Botón Skip en la esquina superior derecha
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: TextButton(
+                  onPressed: _skipToLogin,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withOpacity(0.2),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 16 : 20,
+                      vertical: isMobile ? 8 : 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Skip',
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            isMobile ? 14 : 16,
+                          ),
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward,
+                        color: Colors.white,
+                        size: isMobile ? 16 : 18,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -84,9 +135,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               ),
                               Container(
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE30B17,
-                                                                    ).withAlpha(25),
+                                  color: const Color(0xFFE30B17).withAlpha(25),
                                   borderRadius: BorderRadius.circular(40),
                                 ),
                                 padding: const EdgeInsets.all(32),

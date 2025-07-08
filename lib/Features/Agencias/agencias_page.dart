@@ -16,6 +16,8 @@ class _AgenciasPageState extends State<AgenciasPage> {
   List<dynamic> _allAgencias = [];
   List<dynamic> _filteredAgencias = [];
   String _searchTerm = '';
+  String? _selectedEstado;
+  List<String> _availableEstados = [];
 
   @override
   void initState() {
@@ -39,12 +41,30 @@ class _AgenciasPageState extends State<AgenciasPage> {
     });
   }
 
+  void _onEstadoChanged(String? estado) {
+    setState(() {
+      _selectedEstado = estado;
+      _filterAgencias();
+    });
+  }
+
   void _filterAgencias() {
-    if (_searchTerm.isEmpty) {
-      _filteredAgencias = List.from(_allAgencias);
-    } else {
-      _filteredAgencias =
-          _allAgencias.where((agencia) {
+    List<dynamic> tempFiltered = List.from(_allAgencias);
+
+    // Filtrar por estado primero
+    if (_selectedEstado != null && _selectedEstado!.isNotEmpty) {
+      tempFiltered =
+          tempFiltered.where((agencia) {
+            final agenciaEstado =
+                (agencia['estado'] ?? '').toString().toLowerCase();
+            return agenciaEstado == _selectedEstado!.toLowerCase();
+          }).toList();
+    }
+
+    // Luego filtrar por término de búsqueda
+    if (_searchTerm.isNotEmpty) {
+      tempFiltered =
+          tempFiltered.where((agencia) {
             final nombre = (agencia['nombre'] ?? '').toString().toLowerCase();
             final direccion =
                 (agencia['direccion'] ?? '').toString().toLowerCase();
@@ -57,6 +77,20 @@ class _AgenciasPageState extends State<AgenciasPage> {
                 estado.contains(_searchTerm);
           }).toList();
     }
+
+    _filteredAgencias = tempFiltered;
+  }
+
+  void _updateAvailableEstados() {
+    final Set<String> estados = {};
+    for (final agencia in _allAgencias) {
+      final estado = (agencia['estado'] ?? '').toString().trim();
+      if (estado.isNotEmpty) {
+        estados.add(estado);
+      }
+    }
+
+    _availableEstados = estados.toList()..sort();
   }
 
   void _showAgenciaOnMap(dynamic agencia) {
@@ -107,6 +141,7 @@ class _AgenciasPageState extends State<AgenciasPage> {
                 _allAgencias = [state.agencias];
               }
               _filterAgencias();
+              _updateAvailableEstados(); // Update available states after data is loaded
             });
           }
         },
@@ -169,6 +204,79 @@ class _AgenciasPageState extends State<AgenciasPage> {
                 style: TextStyle(fontSize: isMobile ? 14 : 16, color: mainBlue),
               ),
             ),
+
+            // Filtro por estado
+            if (_availableEstados.isNotEmpty)
+              Container(
+                padding: EdgeInsets.fromLTRB(padding.left, 8, padding.right, 8),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  border: Border(
+                    bottom: BorderSide(color: Colors.grey[300]!, width: 1),
+                  ),
+                ),
+                child: DropdownButtonFormField<String>(
+                  value: _selectedEstado,
+                  decoration: InputDecoration(
+                    labelText: 'Filtrar por Estado',
+                    prefixIcon: Icon(
+                      Icons.location_on_outlined,
+                      color: mainBlue,
+                    ),
+                    suffixIcon:
+                        _selectedEstado != null
+                            ? IconButton(
+                              icon: Icon(Icons.clear, color: mainRed),
+                              onPressed: () => _onEstadoChanged(null),
+                            )
+                            : null,
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: mainBlue.withOpacity(0.3)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: mainBlue.withOpacity(0.3)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: mainBlue, width: 2),
+                    ),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: isMobile ? 8 : 12,
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: isMobile ? 14 : 16,
+                    color: mainBlue,
+                  ),
+                  dropdownColor: Colors.white,
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: null,
+                      child: Text(
+                        'Todos los estados',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                    ..._availableEstados.map(
+                      (estado) => DropdownMenuItem<String>(
+                        value: estado,
+                        child: Text(estado),
+                      ),
+                    ),
+                  ],
+                  onChanged: _onEstadoChanged,
+                  isExpanded: true,
+                ),
+              ),
+
             // Contenido principal
             Expanded(
               child: BlocBuilder<AgenciasCubit, AgenciasState>(

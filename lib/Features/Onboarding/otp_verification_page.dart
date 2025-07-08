@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:async';
+import '../../core/utils/alert_service.dart';
 
 class OTPVerificationPage extends StatefulWidget {
   final String email;
@@ -150,11 +151,10 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
 
       if (response.statusCode == 200) {
         _startResendTimer();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Código reenviado exitosamente'),
-            backgroundColor: Colors.green,
-          ),
+        AlertService.showSuccess(
+          context,
+          message: 'Código reenviado exitosamente',
+          title: 'Código Enviado',
         );
       } else {
         final responseData = json.decode(response.body);
@@ -197,11 +197,10 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
     return WillPopScope(
       onWillPop: () async {
         // Prevenir que el usuario pueda regresar
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Debes verificar tu correo para continuar'),
-            backgroundColor: Colors.orange,
-          ),
+        AlertService.showWarning(
+          context,
+          message: 'Debes verificar tu correo para continuar',
+          title: 'Verificación Requerida',
         );
         return false;
       },

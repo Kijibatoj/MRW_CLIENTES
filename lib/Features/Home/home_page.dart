@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
+import '../../core/utils/alert_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({Key? key}) : super(key: key);
@@ -149,12 +150,10 @@ class _HomePageState extends State<HomePage>
 
               // Mostrar mensaje de éxito
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Abriendo WhatsApp...'),
-                    backgroundColor: Colors.green,
-                    duration: Duration(seconds: 2),
-                  ),
+                AlertService.showSuccess(
+                  context,
+                  message: 'Abriendo WhatsApp...',
+                  duration: const Duration(seconds: 2),
                 );
               }
               break;
@@ -188,6 +187,21 @@ class _HomePageState extends State<HomePage>
   }
 
   void _showWhatsAppFallback([List<String>? attemptResults]) {
+    String fallbackMessage = 'No se pudo abrir WhatsApp automáticamente.\n\n';
+    fallbackMessage += 'Puedes contactarnos:\n';
+    fallbackMessage += '• Teléfono: +58 414-248-1189\n';
+    fallbackMessage += '• Descarga WhatsApp desde Play Store/App Store\n';
+    fallbackMessage += '• Busca el número: 584142481189';
+
+    AlertService.showInfo(
+      context,
+      title: 'Contactar MRW',
+      message: fallbackMessage,
+      duration: const Duration(seconds: 8),
+    );
+  }
+
+  void _showWhatsAppFallbackOLD([List<String>? attemptResults]) {
     showDialog(
       context: context,
       builder: (BuildContext context) {

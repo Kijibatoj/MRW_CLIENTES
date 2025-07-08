@@ -6,6 +6,7 @@ import 'package:path/path.dart' as path;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:image/image.dart' as img;
 import '../../core/utils/responsive_utils.dart';
+import '../../core/utils/alert_service.dart';
 
 class IdCapturePage extends StatefulWidget {
   const IdCapturePage({Key? key}) : super(key: key);
@@ -66,49 +67,24 @@ class _IdCapturePageState extends State<IdCapturePage> {
     required String nombre,
     required String cedula,
   }) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('¿Esta es la cédula que deseas guardar?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_capturedImage != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.file(_capturedImage!, width: 260),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                setState(() {
-                  _capturedImage = null;
-                });
-              },
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF413D60),
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.pushReplacementNamed(
-                  context,
-                  '/register',
-                  arguments: {'foto': _capturedImage?.path},
-                );
-              },
-              child: const Text('Confirmar'),
-            ),
-          ],
+    AlertService.showConfirmation(
+      context,
+      title: 'Confirmar Cédula',
+      message:
+          '¿Esta es la cédula que deseas guardar?\n\nPuedes verificar que la imagen sea clara y legible antes de continuar.',
+      confirmText: 'Confirmar',
+      cancelText: 'Cancelar',
+      onConfirm: () {
+        Navigator.pushReplacementNamed(
+          context,
+          '/register',
+          arguments: {'foto': _capturedImage?.path},
         );
+      },
+      onCancel: () {
+        setState(() {
+          _capturedImage = null;
+        });
       },
     );
   }
@@ -284,7 +260,7 @@ class _IdCapturePageState extends State<IdCapturePage> {
                         color: Colors.white,
                         shadows: [
                           Shadow(
-                                                        color: Colors.black.withAlpha(128),
+                            color: Colors.black.withAlpha(128),
                             blurRadius: 5,
                           ),
                         ],

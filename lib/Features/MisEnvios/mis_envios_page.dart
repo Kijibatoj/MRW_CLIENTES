@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
+import '../../core/utils/alert_service.dart';
 
 class MisEnviosPage extends StatefulWidget {
   const MisEnviosPage({Key? key}) : super(key: key);
@@ -115,13 +116,11 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
           _isLoading = false;
         });
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
+          AlertService.showError(
+            context,
+            message:
                 'No se pudo obtener el correo del usuario. Inicia sesión nuevamente.',
-              ),
-              backgroundColor: Colors.red,
-            ),
+            title: 'Error de Autenticación',
           );
         }
         return;
@@ -151,11 +150,10 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
           _isLoading = false;
         });
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error al cargar envíos: ${response.statusCode}'),
-              backgroundColor: Colors.red,
-            ),
+          AlertService.showError(
+            context,
+            message: 'Error al cargar envíos: ${response.statusCode}',
+            title: 'Error del Servidor',
           );
         }
       }
@@ -164,11 +162,10 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
         _isLoading = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error de conexión. Verifica tu internet.'),
-            backgroundColor: Colors.red,
-          ),
+        AlertService.showError(
+          context,
+          message: 'Error de conexión. Verifica tu internet.',
+          title: 'Sin Conexión',
         );
       }
     }
