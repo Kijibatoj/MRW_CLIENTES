@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mrw_app_clientes/Features/SplashScreen/splash_screen.dart';
 import 'Features/Onboarding/onboarding_splash.dart';
 import 'Features/Onboarding/register_page.dart';
+import 'Features/Onboarding/otp_verification_page.dart';
 import 'Features/Home/home_page.dart';
 import 'Features/Envios/form_envios.dart';
 import 'Features/tracking.dart';
@@ -118,6 +119,15 @@ class MyApp extends StatelessWidget {
           '/idInstructions': (context) => const IdInstructionsPage(),
           '/idCapture': (context) => const IdCapturePage(),
           '/register': (context) => const RegisterPage(),
+          '/otpVerification': (context) {
+            final args =
+                ModalRoute.of(context)!.settings.arguments
+                    as Map<String, dynamic>?;
+            return OTPVerificationPage(
+              email: args?['email'] ?? '',
+              userName: args?['userName'] ?? '',
+            );
+          },
           '/home': (context) => const HomePage(),
           '/splashScreen': (context) => const SplashScreen(),
           '/formEnvios': (context) => const ConsolidacionEnvioScreen(),

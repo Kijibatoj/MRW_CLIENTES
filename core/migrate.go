@@ -167,8 +167,16 @@ func (v *DatabaseValidator) getExpectedTables() []TableInfo {
 				{"tipo_documento", "VARCHAR(20)", true, nil},
 				{"rol", "VARCHAR(50)", true, stringPtr("usuario")},
 				{"activo", "BOOLEAN", true, stringPtr("true")},
+				// Campos para verificación de correo electrónico
+				{"email_verificado", "BOOLEAN", true, stringPtr("false")},
+				{"codigo_otp", "VARCHAR(6)", true, nil},
+				{"otp_expiracion", "TIMESTAMP", true, nil},
 				{"fecha_creacion", "TIMESTAMP", false, nil},
 				{"fecha_actualizacion", "TIMESTAMP", false, nil},
+			},
+			Indexes: []string{
+				"CREATE INDEX IF NOT EXISTS idx_usuarios_correo ON usuarios(correo)",
+				"CREATE INDEX IF NOT EXISTS idx_usuarios_email_verificado ON usuarios(email_verificado)",
 			},
 		},
 		{
@@ -308,6 +316,11 @@ func (v *DatabaseValidator) validateAndFixTable(tableInfo TableInfo) {
 		}
 	}
 
+	// Crear índices si están definidos
+	for _, indexQuery := range tableInfo.Indexes {
+		v.createIndex(indexQuery)
+	}
+
 	// Eliminar columna destinatario_id si existe (fix específico)
 	if tableInfo.Name == "envios" && v.columnExists(existingColumns, "destinatario_id") {
 		v.removeColumn(tableInfo.Name, "destinatario_id")
@@ -387,7 +400,10 @@ func (v *DatabaseValidator) applySpecificFixes() {
 	// Fix 2: Eliminar destinatario_id de envios si existe
 	v.removeDestinatarioIdColumn()
 	
-	// Fix 3: Verificar índices únicos importantes
+	// Fix 3: Asegurar campos de verificación de email
+	v.ensureEmailVerificationFields()
+	
+	// Fix 4: Verificar índices únicos importantes
 	v.ensureUniqueIndexes()
 }
 
@@ -430,6 +446,84 @@ func (v *DatabaseValidator) removeDestinatarioIdColumn() {
 		} else {
 			fmt.Println("  ✅ Columna destinatario_id eliminada exitosamente")
 		}
+	}
+}
+
+func (v *DatabaseValidator) ensureEmailVerificationFields() {
+	fmt.Println("  🔧 Fix: Verificando campos de verificación de email...")
+	
+	// Verificar y agregar email_verificado
+	var emailVerificadoExists int64
+	v.DB.Raw(`
+		SELECT COUNT(*) 
+		FROM information_schema.columns 
+		WHERE table_name = 'usuarios' 
+		AND column_name = 'email_verificado'
+		AND table_schema = 'public'
+	`).Scan(&emailVerificadoExists)
+
+	if emailVerificadoExists == 0 {
+		fmt.Println("    ➕ Agregando columna email_verificado")
+		err := v.DB.Exec("ALTER TABLE usuarios ADD COLUMN email_verificado BOOLEAN DEFAULT FALSE").Error
+		if err != nil {
+			log.Printf("❌ Error agregando columna email_verificado: %v", err)
+		} else {
+			fmt.Println("    ✅ Columna email_verificado agregada exitosamente")
+		}
+	}
+
+	// Verificar y agregar codigo_otp
+	var codigoOtpExists int64
+	v.DB.Raw(`
+		SELECT COUNT(*) 
+		FROM information_schema.columns 
+		WHERE table_name = 'usuarios' 
+		AND column_name = 'codigo_otp'
+		AND table_schema = 'public'
+	`).Scan(&codigoOtpExists)
+
+	if codigoOtpExists == 0 {
+		fmt.Println("    ➕ Agregando columna codigo_otp")
+		err := v.DB.Exec("ALTER TABLE usuarios ADD COLUMN codigo_otp VARCHAR(6)").Error
+		if err != nil {
+			log.Printf("❌ Error agregando columna codigo_otp: %v", err)
+		} else {
+			fmt.Println("    ✅ Columna codigo_otp agregada exitosamente")
+		}
+	}
+
+	// Verificar y agregar otp_expiracion
+	var otpExpiracionExists int64
+	v.DB.Raw(`
+		SELECT COUNT(*) 
+		FROM information_schema.columns 
+		WHERE table_name = 'usuarios' 
+		AND column_name = 'otp_expiracion'
+		AND table_schema = 'public'
+	`).Scan(&otpExpiracionExists)
+
+	if otpExpiracionExists == 0 {
+		fmt.Println("    ➕ Agregando columna otp_expiracion")
+		err := v.DB.Exec("ALTER TABLE usuarios ADD COLUMN otp_expiracion TIMESTAMP").Error
+		if err != nil {
+			log.Printf("❌ Error agregando columna otp_expiracion: %v", err)
+		} else {
+			fmt.Println("    ✅ Columna otp_expiracion agregada exitosamente")
+		}
+	}
+
+	// Crear índices para verificación de email
+	v.createIndex("CREATE INDEX IF NOT EXISTS idx_usuarios_correo ON usuarios(correo)")
+	v.createIndex("CREATE INDEX IF NOT EXISTS idx_usuarios_email_verificado ON usuarios(email_verificado)")
+}
+
+func (v *DatabaseValidator) createIndex(indexQuery string) {
+	fmt.Printf("    📌 Creando índice: %s\n", indexQuery)
+	err := v.DB.Exec(indexQuery).Error
+	if err != nil {
+		log.Printf("⚠️ Error creando índice: %v", err)
+	} else {
+		fmt.Println("    ✅ Índice creado exitosamente")
 	}
 }
 

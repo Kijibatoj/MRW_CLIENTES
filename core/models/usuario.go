@@ -17,6 +17,10 @@ type Usuario struct {
 	TipoDocumento string   `gorm:"type:varchar(20)" json:"tipo_documento"`
 	Rol          string    `gorm:"type:varchar(50);default:'usuario'" json:"rol"`
 	Activo       bool      `gorm:"default:true" json:"activo"`
+	// Campos para verificación de correo
+	EmailVerificado bool      `gorm:"default:false" json:"email_verificado"`
+	CodigoOTP      string    `gorm:"type:varchar(6)" json:"codigo_otp"`
+	OTPExpiracion  *time.Time `gorm:"null" json:"otp_expiracion"`
 	FechaCreacion time.Time `gorm:"autoCreateTime" json:"fecha_creacion"`
 	FechaActualizacion time.Time `gorm:"autoUpdateTime" json:"fecha_actualizacion"`
 } 

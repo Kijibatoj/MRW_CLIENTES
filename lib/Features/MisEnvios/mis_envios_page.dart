@@ -3,7 +3,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
 
@@ -42,7 +41,7 @@ class _Envio {
 
 class _MisEnviosPageState extends State<MisEnviosPage> {
   List<_Envio> _envios = [];
-  String _tipoEnvio = 'precargados'; // 'precargados' o 'realizados'
+  String _tipoEnvio = 'precargados';
   bool _isLoading = true;
 
   String _filtroEstado = 'Todos';
@@ -109,9 +108,9 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
     });
 
     try {
-      final userCedula = await AuthUtils.getUserDocumento();
+      final userEmail = await AuthUtils.getUserEmail();
 
-      if (userCedula == null || userCedula.isEmpty) {
+      if (userEmail == null || userEmail.isEmpty) {
         setState(() {
           _isLoading = false;
         });
@@ -119,7 +118,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'No se pudo obtener la cédula del usuario. Inicia sesión nuevamente.',
+                'No se pudo obtener el correo del usuario. Inicia sesión nuevamente.',
               ),
               backgroundColor: Colors.red,
             ),
@@ -134,7 +133,7 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
 
       final uri = Uri.parse(
         '$apiUrl/api/envios/$endpoint',
-      ).replace(queryParameters: {'cedula': userCedula});
+      ).replace(queryParameters: {'email': userEmail});
 
       final response = await http.get(
         uri,

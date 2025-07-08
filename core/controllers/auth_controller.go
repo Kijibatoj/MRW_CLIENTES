@@ -10,21 +10,33 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 	"mrwclientes_core/models"
+	"mrwclientes_core/services"
 	"gorm.io/gorm"
 )
 
 type AuthController struct {
-	DB *gorm.DB
+	DB           *gorm.DB
+	EmailService *services.EmailService
 }
 
 func NewAuthController(db *gorm.DB) *AuthController {
-	return &AuthController{DB: db}
+	return &AuthController{
+		DB:           db,
+		EmailService: services.NewEmailService(),
+	}
 }
 
 func (ac *AuthController) Registrar(c *gin.Context) {
 	var usuario models.Usuario
 	if err := c.ShouldBindJSON(&usuario); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Verificar si el usuario ya existe
+	var usuarioExistente models.Usuario
+	if err := ac.DB.Where("correo = ?", usuario.Correo).First(&usuarioExistente).Error; err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "El usuario ya existe"})
 		return
 	}
 
@@ -63,7 +75,30 @@ func (ac *AuthController) Registrar(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"mensaje": "Usuario creado exitosamente"})
+	// Generar y enviar código OTP automáticamente
+	otp := ac.EmailService.GenerateOTP()
+	expiracion := time.Now().UTC().Add(15 * time.Minute)
+	
+	// Actualizar usuario con el OTP
+	usuario.CodigoOTP = otp
+	usuario.OTPExpiracion = &expiracion
+	
+	if err := ac.DB.Save(&usuario).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error generando código de verificación"})
+		return
+	}
+
+	// Enviar email con el código OTP
+	if err := ac.EmailService.SendOTP(usuario.Correo, otp); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error enviando email de verificación"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"mensaje": "Usuario creado exitosamente. Se ha enviado un código de verificación a tu correo",
+		"email": usuario.Correo,
+		"requiere_verificacion": true,
+	})
 }
 
 func (ac *AuthController) CrearUsuario(c *gin.Context) {

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../core/utils/responsive_utils.dart';
 import '../Agencias/agencia_selector.dart';
+import 'package:debounce_throttle/debounce_throttle.dart';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -58,11 +59,35 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   // Campo manual para parroquia
   final TextEditingController _parroquiaController = TextEditingController();
 
+  // Variables para búsqueda automática de usuarios
+  bool _isSearchingUser = false;
+  bool _userFound = false;
+  bool _userVerified = false;
+  String _userSearchMessage = '';
+  Map<String, dynamic>? _foundUser;
+  final Debouncer<String> _emailDebouncer = Debouncer<String>(
+    const Duration(milliseconds: 500),
+    initialValue: "",
+    onChanged: (_) {},
+  );
+
   @override
   void initState() {
     super.initState();
     _cargarDatosRemitente();
     _fetchEstados();
+
+    // Configurar listener para búsqueda automática de usuarios
+    _destinatarioEmailController.addListener(() {
+      _emailDebouncer.value = _destinatarioEmailController.text;
+    });
+    _emailDebouncer.values.listen((email) {
+      if (email.isNotEmpty && email.contains('@')) {
+        _searchUserByEmail(email);
+      } else {
+        _clearUserSearch();
+      }
+    });
   }
 
   Future<void> _cargarDatosRemitente() async {
@@ -135,8 +160,98 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     }
   }
 
+  Future<void> _searchUserByEmail(String email) async {
+    if (email.isEmpty || !email.contains('@')) return;
+
+    setState(() {
+      _isSearchingUser = true;
+      _userSearchMessage = 'Buscando usuario...';
+    });
+
+    try {
+      final apiUrl = dotenv.env['API_BASE_URL'] ?? '';
+      final response = await http.get(
+        Uri.parse('$apiUrl/api/user/check?email=$email'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data['existe'] == true) {
+          setState(() {
+            _userFound = true;
+            _userVerified = data['email_verificado'] == true;
+            _foundUser = data['usuario'];
+
+            if (_userVerified) {
+              _userSearchMessage = '✅ Usuario encontrado y verificado';
+              // Auto-rellenar campos si el usuario está verificado
+              _autoFillUserData(_foundUser!);
+            } else {
+              _userSearchMessage = '⚠️ Usuario encontrado pero no verificado';
+            }
+          });
+        } else {
+          setState(() {
+            _userFound = false;
+            _userVerified = false;
+            _foundUser = null;
+            _userSearchMessage = '📝 Usuario no registrado';
+          });
+        }
+      } else {
+        setState(() {
+          _userFound = false;
+          _userVerified = false;
+          _foundUser = null;
+          _userSearchMessage = 'Error al buscar usuario';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _userFound = false;
+        _userVerified = false;
+        _foundUser = null;
+        _userSearchMessage = 'Error de conexión';
+      });
+    } finally {
+      setState(() {
+        _isSearchingUser = false;
+      });
+    }
+  }
+
+  void _autoFillUserData(Map<String, dynamic> user) {
+    _destinatarioNombreController.text = user['nombre'] ?? '';
+    _destinatarioApellidoController.text = user['apellido'] ?? '';
+    _destinatarioTelefonoController.text = user['telefono'] ?? '';
+
+    // Extraer tipo de documento y número del campo documento
+    String documento = user['documento'] ?? '';
+    if (documento.contains('-')) {
+      List<String> parts = documento.split('-');
+      if (parts.length == 2) {
+        setState(() {
+          _destinatarioTipoDoc = parts[0];
+        });
+        _destinatarioDocController.text = parts[1];
+      }
+    }
+  }
+
+  void _clearUserSearch() {
+    setState(() {
+      _isSearchingUser = false;
+      _userFound = false;
+      _userVerified = false;
+      _foundUser = null;
+      _userSearchMessage = '';
+    });
+  }
+
   @override
   void dispose() {
+    _emailDebouncer.cancel();
     _destinatarioDocController.dispose();
     _destinatarioNombreController.dispose();
     _destinatarioApellidoController.dispose();
@@ -445,11 +560,51 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: _buildTextFormField(
-                            controller: _destinatarioEmailController,
-                            label: 'Correo',
-                            hint: 'Ej: correo@gmail.com',
-                            keyboardType: TextInputType.emailAddress,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildTextFormField(
+                                controller: _destinatarioEmailController,
+                                label: 'Correo',
+                                hint: 'Ej: correo@gmail.com',
+                                keyboardType: TextInputType.emailAddress,
+                                suffixIcon:
+                                    _isSearchingUser
+                                        ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                        : _userFound
+                                        ? Icon(
+                                          _userVerified
+                                              ? Icons.check_circle
+                                              : Icons.warning,
+                                          color:
+                                              _userVerified
+                                                  ? Colors.green
+                                                  : Colors.orange,
+                                        )
+                                        : null,
+                              ),
+                              if (_userSearchMessage.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  _userSearchMessage,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color:
+                                        _userVerified
+                                            ? Colors.green
+                                            : _userFound
+                                            ? Colors.orange
+                                            : Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],
@@ -630,12 +785,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
     int maxLines = 1,
+    Widget? suffixIcon,
   }) {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        suffixIcon: suffixIcon,
         border: const OutlineInputBorder(
           borderSide: BorderSide(color: Color(0xFF413D60)),
         ),

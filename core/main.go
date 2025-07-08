@@ -61,6 +61,13 @@ func main() {
 	r.POST("/api/auth/iniciar-sesion", authController.IniciarSesion)
 	r.POST("/api/auth/crear-usuario", authController.CrearUsuario)
 
+	// OTP routes
+	otpController := controllers.NewOTPController(db)
+	r.POST("/api/otp/send", otpController.SendOTP)
+	r.POST("/api/otp/verify", otpController.VerifyOTP)
+	r.POST("/api/otp/resend", otpController.ResendOTP)
+	r.GET("/api/user/check", otpController.CheckUserByEmail)
+
 	// Envios routes
 	enviosController := controllers.NewEnviosController(db)
 	// Rutas públicas de envíos
