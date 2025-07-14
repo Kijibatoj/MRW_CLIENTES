@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/login/login_cubit.dart';
 import '../../core/utils/responsive_utils.dart';
+import '../SplashScreen/splash_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -190,29 +191,7 @@ class _LoginPageState extends State<LoginPage> {
                                 listener: (context, state) async {
                                   if (state is LoginSuccess) {
                                     setState(() => _error = null);
-                                    final userData = state.response['usuario'];
-                                    final prefs =
-                                        await SharedPreferences.getInstance();
-                                    await prefs.setString(
-                                      'user_name',
-                                      userData['nombre'] ?? '',
-                                    );
-                                    await prefs.setString(
-                                      'documento',
-                                      userData['documento'] ?? '',
-                                    );
-                                    await prefs.setString(
-                                      'telefono',
-                                      userData['telefono'] ?? '',
-                                    );
-                                    await prefs.setString(
-                                      'user_email',
-                                      userData['correo'] ?? '',
-                                    );
-                                    await prefs.setString(
-                                      'ciudad',
-                                      userData['ciudad'] ?? '',
-                                    );
+                                    // Los datos del usuario ya fueron guardados por LoginCubit usando AuthUtils.saveUserSession
                                     Navigator.of(
                                       context,
                                     ).pushReplacementNamed('/home');
@@ -318,9 +297,13 @@ class _LoginPageState extends State<LoginPage> {
 
                       // Onboarding Button
                       TextButton(
-                        onPressed:
-                            () =>
-                                Navigator.of(context).pushNamed('/onboarding'),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const SplashScreen(),
+                            ),
+                          );
+                        },
                         style: TextButton.styleFrom(
                           foregroundColor: mainColor.withOpacity(0.6),
                           textStyle: TextStyle(fontSize: isMobile ? 14 : 12),
@@ -383,7 +366,7 @@ class _LoginPageState extends State<LoginPage> {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-                        color: accentColor.withAlpha(25),
+            color: accentColor.withAlpha(25),
             shape: BoxShape.circle,
           ),
         ),

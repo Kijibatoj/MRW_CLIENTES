@@ -116,6 +116,7 @@ class MyApp extends StatelessWidget {
                       ? const HomePage()
                       : const OnboardingSplash(),
           '/login': (context) => const LoginPage(),
+          '/onboarding': (context) => const SplashScreen(),
           '/idInstructions': (context) => const IdInstructionsPage(),
           '/idCapture': (context) => const IdCapturePage(),
           '/register': (context) => const RegisterPage(),

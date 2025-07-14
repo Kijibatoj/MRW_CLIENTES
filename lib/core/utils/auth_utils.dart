@@ -42,10 +42,16 @@ class AuthUtils {
     await prefs.setString(_keyTelefono, telefono);
     await prefs.setString(_keyCiudad, ciudad);
 
+    // Marcar onboarding como visto cuando se guarda una sesión exitosa
+    await prefs.setBool(_keyOnboardingSeen, true);
+
     print('🔍 AuthUtils.saveUserSession: Guardado completado');
     print('🔍 AuthUtils.saveUserSession: - Nombre: $nombre');
     print('🔍 AuthUtils.saveUserSession: - Email: $correo');
     print('🔍 AuthUtils.saveUserSession: - Documento: $documento');
+    print(
+      '🔍 AuthUtils.saveUserSession: - Onboarding marcado como visto: true',
+    );
   }
 
   /// Obtiene el token de autenticación

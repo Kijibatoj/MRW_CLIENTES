@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../core/utils/responsive_utils.dart';
+import '../../core/utils/auth_utils.dart';
 import 'onboarding_data.dart';
+import '../Onboarding/login_page.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -20,13 +22,17 @@ class _SplashScreenState extends State<SplashScreen> {
     super.dispose();
   }
 
-  void _onNextPage() {
+  void _onNextPage() async {
     if (_currentPage < onboardingPages.length - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
     } else {
+      // Marcar el onboarding como visto cuando el usuario completa el flujo
+      await AuthUtils.markOnboardingSeen();
+      print('✅ Onboarding completed - marked as seen');
+
       if (kIsWeb) {
         Navigator.of(context).pushReplacementNamed('/register');
       } else {
@@ -35,8 +41,29 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
-  void _skipToLogin() {
-    Navigator.of(context).pushReplacementNamed('/login');
+  void _skipToLogin() async {
+    print(
+      '🔴 Skip button pressed - marking onboarding as seen and navigating to LoginPage',
+    );
+    try {
+      // Verificar estado antes de marcar
+      final beforeSkip = await AuthUtils.isOnboardingSeen();
+      print('🔍 Onboarding seen BEFORE skip: $beforeSkip');
+
+      // Marcar el onboarding como visto para evitar loops
+      await AuthUtils.markOnboardingSeen();
+
+      // Verificar estado después de marcar
+      final afterSkip = await AuthUtils.isOnboardingSeen();
+      print('✅ Onboarding seen AFTER skip: $afterSkip');
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+      print('✅ Direct navigation to LoginPage successful');
+    } catch (e) {
+      print('❌ Navigation error: $e');
+    }
   }
 
   @override
@@ -65,57 +92,62 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
 
-          // Botón Skip en la esquina superior derecha
-          Positioned(
-            top: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: TextButton(
-                  onPressed: _skipToLogin,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withOpacity(0.2),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isMobile ? 16 : 20,
-                      vertical: isMobile ? 8 : 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Skip',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            isMobile ? 14 : 16,
-                          ),
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward,
-                        color: Colors.white,
-                        size: isMobile ? 16 : 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // Contenido principal
           SafeArea(
             child: Padding(
               padding: padding,
               child: Column(
                 children: [
+                  // Botón Skip en la esquina superior derecha
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          print('🔴 Skip button tapped - GestureDetector');
+                          _skipToLogin();
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 8, right: 8),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isMobile ? 16 : 20,
+                            vertical: isMobile ? 12 : 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.5),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Saltar',
+                                style: TextStyle(
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        isMobile ? 14 : 16,
+                                      ),
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: Colors.white,
+                                size: isMobile ? 16 : 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   Expanded(
                     child: PageView.builder(
                       controller: _pageController,
