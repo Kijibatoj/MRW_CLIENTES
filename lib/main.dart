@@ -15,6 +15,7 @@ import 'package:latlong2/latlong.dart';
 import 'Features/MisEnvios/mis_envios_page.dart';
 import 'Features/IdentityVerification/id_instructions_page.dart';
 import 'Features/IdentityVerification/id_capture_page.dart';
+import 'Features/IdentityVerification/venezuelan_id_capture_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'Features/Onboarding/login_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -47,6 +48,7 @@ void main() async {
   // Filtrar logs de flutter_map
   debugPrint = (String? message, {int? wrapWidth}) {
     if (message != null && message.contains('flutter_map')) return;
+    // ignore: avoid_print
     print(message);
   };
 
@@ -119,6 +121,7 @@ class MyApp extends StatelessWidget {
           '/onboarding': (context) => const SplashScreen(),
           '/idInstructions': (context) => const IdInstructionsPage(),
           '/idCapture': (context) => const IdCapturePage(),
+          '/venezuelanIdCapture': (context) => const VenezuelanIdCapturePage(),
           '/register': (context) => const RegisterPage(),
           '/otpVerification': (context) {
             final args =

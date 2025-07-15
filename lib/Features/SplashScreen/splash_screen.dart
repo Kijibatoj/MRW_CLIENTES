@@ -42,21 +42,8 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _skipToLogin() async {
-    print(
-      '🔴 Skip button pressed - marking onboarding as seen and navigating to LoginPage',
-    );
     try {
       // Verificar estado antes de marcar
-      final beforeSkip = await AuthUtils.isOnboardingSeen();
-      print('🔍 Onboarding seen BEFORE skip: $beforeSkip');
-
-      // Marcar el onboarding como visto para evitar loops
-      await AuthUtils.markOnboardingSeen();
-
-      // Verificar estado después de marcar
-      final afterSkip = await AuthUtils.isOnboardingSeen();
-      print('✅ Onboarding seen AFTER skip: $afterSkip');
-
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const LoginPage()),
       );
@@ -104,7 +91,6 @@ class _SplashScreenState extends State<SplashScreen> {
                     children: [
                       GestureDetector(
                         onTap: () {
-                          print('🔴 Skip button tapped - GestureDetector');
                           _skipToLogin();
                         },
                         child: Container(
