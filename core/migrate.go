@@ -292,7 +292,7 @@ func (v *DatabaseValidator) getExpectedTables() []TableInfo {
 			Columns: []ColumnInfo{
 				{"id", "SERIAL", false, nil},
 				{"email", "VARCHAR(150)", false, nil},
-				{"token", "VARCHAR(255)", false, nil},
+				{"token", "VARCHAR(6)", false, nil},
 				{"expires_at", "TIMESTAMP", false, nil},
 				{"used", "BOOLEAN", true, stringPtr("false")},
 				{"created_at", "TIMESTAMP", false, nil},
@@ -583,6 +583,7 @@ func (v *DatabaseValidator) executeGORMMigration() {
 		&models.Agencia{},
 		&models.EnviosStatus{},
 		&models.Envio{},
+		&models.PasswordReset{},
 	}
 
 	for _, model := range models {

@@ -196,7 +196,7 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
                 labelText: 'Código de Recuperación',
-                hintText: 'Ingresa el código de 32 caracteres',
+                hintText: 'Ingresa el código de 6 caracteres',
                 prefixIcon: const Icon(Icons.security, color: Colors.red),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -215,8 +215,8 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
                 if (value?.isEmpty ?? true) {
                   return 'Ingresa el código de recuperación';
                 }
-                if (value!.length < 32) {
-                  return 'El código debe tener 32 caracteres';
+                if (value!.length < 6) {
+                  return 'El código debe tener 6 caracteres';
                 }
                 return null;
               },

@@ -412,6 +412,15 @@ class _HomePageState extends State<HomePage>
                             },
                           ),
                           _HomeOptionCard(
+                            icon: Icons.inbox_outlined,
+                            label: 'Mis Envíos',
+                            color: mainRed,
+                            textColor: mainBlue,
+                            onTap: () {
+                              Navigator.of(context).pushNamed('/envios');
+                            },
+                          ),
+                          _HomeOptionCard(
                             icon: Icons.send,
                             label: 'Envios precargados',
                             color: mainRed,

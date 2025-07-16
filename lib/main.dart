@@ -26,7 +26,9 @@ import 'core/register/register_cubit.dart';
 import 'core/login/login_cubit.dart';
 import 'core/tracking/tracking_cubit.dart';
 import 'core/agencias/agencias_cubit.dart';
+import 'core/envios/envios_cubit.dart';
 import 'Features/Agencias/agencias_page.dart';
+import 'Features/Envios/envios_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,6 +77,7 @@ class MyApp extends StatelessWidget {
         BlocProvider<LoginCubit>(create: (_) => LoginCubit()),
         BlocProvider<TrackingCubit>(create: (_) => TrackingCubit()),
         BlocProvider<AgenciasCubit>(create: (_) => AgenciasCubit()),
+        BlocProvider<EnviosCubit>(create: (_) => EnviosCubit()),
       ],
       child: MaterialApp(
         title: 'MRW',
@@ -150,6 +153,7 @@ class MyApp extends StatelessWidget {
             return MapPickerScreen(initialPosition: initialPosition);
           },
           '/misEnvios': (context) => const MisEnviosPage(),
+          '/envios': (context) => const EnviosPage(),
           '/agencias': (context) => const AgenciasPage(),
           '/forgot-password': (context) => const ForgotPasswordPage(),
           '/verify-reset-code': (context) => const VerifyResetCodePage(),

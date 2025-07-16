@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"net/http"
 	"time"
@@ -42,8 +41,8 @@ func (prc *PasswordResetController) RequestPasswordReset(c *gin.Context) {
 	}
 
 	// Verificar si el usuario existe
-	var user models.User
-	if err := prc.db.Where("email = ?", request.Email).First(&user).Error; err != nil {
+	var user models.Usuario
+	if err := prc.db.Where("correo = ?", request.Email).First(&user).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			c.JSON(http.StatusNotFound, gin.H{
 				"error":   "Usuario no encontrado",
@@ -193,8 +192,8 @@ func (prc *PasswordResetController) ResetPassword(c *gin.Context) {
 	}
 
 	// Buscar el usuario
-	var user models.User
-	if err := prc.db.Where("email = ?", request.Email).First(&user).Error; err != nil {
+	var user models.Usuario
+	if err := prc.db.Where("correo = ?", request.Email).First(&user).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error":   "Usuario no encontrado",
 			"message": "No existe una cuenta con este correo electrónico",
@@ -213,7 +212,7 @@ func (prc *PasswordResetController) ResetPassword(c *gin.Context) {
 	}
 
 	// Actualizar contraseña del usuario
-	if err := prc.db.Model(&user).Update("password", string(hashedPassword)).Error; err != nil {
+	if err := prc.db.Model(&user).Update("contrasena", string(hashedPassword)).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Error interno del servidor",
 			"message": "Error al actualizar la contraseña",
@@ -232,11 +231,21 @@ func (prc *PasswordResetController) ResetPassword(c *gin.Context) {
 	})
 }
 
-// generateToken genera un token único de 32 caracteres
+// generateToken genera un código único de 6 dígitos
 func (prc *PasswordResetController) generateToken() (string, error) {
-	bytes := make([]byte, 16)
+	bytes := make([]byte, 4)
 	if _, err := rand.Read(bytes); err != nil {
 		return "", err
 	}
-	return hex.EncodeToString(bytes), nil
+	
+	// Convertir a número y obtener 6 dígitos
+	num := 0
+	for i := 0; i < 4; i++ {
+		num = num*256 + int(bytes[i])
+	}
+	
+	// Asegurar que sea de 6 dígitos (entre 100000 y 999999)
+	code := (num % 900000) + 100000
+	
+	return fmt.Sprintf("%06d", code), nil
 } 
