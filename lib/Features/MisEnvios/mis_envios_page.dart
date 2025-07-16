@@ -302,25 +302,50 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
     final spacing = ResponsiveUtils.getResponsiveSpacing(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _tipoEnvio == 'precargados'
-              ? 'Envíos Precargados'
-              : 'Envíos Realizados',
-          style: const TextStyle(color: Colors.white),
-        ),
         backgroundColor: const Color(0xFF413D60),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Volver',
+        ),
+        title: Row(
+          children: [
+            Icon(
+              _tipoEnvio == 'precargados'
+                  ? Icons.send_outlined
+                  : Icons.inbox_outlined,
+              color: Colors.white,
+              size: isMobile ? 20 : 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _tipoEnvio == 'precargados'
+                  ? 'Envíos Precargados'
+                  : 'Envíos Realizados',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: isMobile ? 18 : 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.white, size: 22),
             tooltip: 'Actualizar',
             onPressed: _fetchEnvios,
-            color: Colors.white,
           ),
           IconButton(
-            icon: const Icon(Icons.filter_alt_off),
+            icon: const Icon(
+              Icons.filter_alt_off,
+              color: Colors.white,
+              size: 22,
+            ),
             tooltip: 'Limpiar filtros',
             onPressed: _limpiarFiltros,
-            color: Colors.white,
           ),
         ],
       ),

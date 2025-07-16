@@ -148,9 +148,43 @@ class _TrackingPageState extends State<TrackingPage>
                 backgroundColor: const Color(0xFF413D60),
                 elevation: 0,
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                   onPressed: () => _goHome(context),
+                  tooltip: 'Volver',
                 ),
+                title: Row(
+                  children: [
+                    Icon(
+                      Icons.local_shipping,
+                      color: Colors.white,
+                      size: isMobile ? 20 : 24,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Seguimiento de Envío',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isMobile ? 18 : 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                centerTitle: false,
+                actions: [
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: Icon(
+                      Icons.info_outline,
+                      color: Colors.white.withOpacity(0.7),
+                      size: isMobile ? 18 : 20,
+                    ),
+                  ),
+                ],
               ),
               resizeToAvoidBottomInset: false,
               body: Stack(

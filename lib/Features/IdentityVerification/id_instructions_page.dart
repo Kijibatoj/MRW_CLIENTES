@@ -103,32 +103,54 @@ class IdInstructionsPage extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: spacing * 3),
-                SizedBox(
-                  height: isMobile ? 50 : 56,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF413D60),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const VenezuelanIdCapturePage(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pushReplacementNamed('/login');
+                        },
+                        child: Text(
+                          'Volver al Login',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: isMobile ? 14 : 16,
+                          ),
                         ),
-                      );
-                    },
-                    child: Text(
-                      'Continuar',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isMobile ? 16 : 18,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
+                    Expanded(
+                      child: SizedBox(
+                        height: isMobile ? 50 : 56,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF413D60),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (context) =>
+                                        const VenezuelanIdCapturePage(),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            'Continuar',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isMobile ? 16 : 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

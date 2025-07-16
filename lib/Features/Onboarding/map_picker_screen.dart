@@ -26,11 +26,34 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Selecciona tu ubicación',
-          style: TextStyle(color: Colors.white),
-        ),
         backgroundColor: const Color(0xFF413D60),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Volver',
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.location_on, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            const Text(
+              'Selecciona tu ubicación',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: const Icon(Icons.my_location, color: Colors.white, size: 20),
+          ),
+        ],
       ),
       body: Stack(
         children: [

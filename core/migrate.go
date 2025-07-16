@@ -286,6 +286,24 @@ func (v *DatabaseValidator) getExpectedTables() []TableInfo {
 				{"fecha_actualizacion", "TIMESTAMP", false, nil},
 			},
 		},
+		{
+			Model: &models.PasswordReset{},
+			Name:  "password_resets",
+			Columns: []ColumnInfo{
+				{"id", "SERIAL", false, nil},
+				{"email", "VARCHAR(150)", false, nil},
+				{"token", "VARCHAR(255)", false, nil},
+				{"expires_at", "TIMESTAMP", false, nil},
+				{"used", "BOOLEAN", true, stringPtr("false")},
+				{"created_at", "TIMESTAMP", false, nil},
+				{"updated_at", "TIMESTAMP", false, nil},
+				{"deleted_at", "TIMESTAMP", true, nil},
+			},
+			Indexes: []string{
+				"CREATE UNIQUE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets(token)",
+				"CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets(email)",
+			},
+		},
 	}
 }
 

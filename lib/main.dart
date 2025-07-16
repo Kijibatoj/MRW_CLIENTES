@@ -18,6 +18,9 @@ import 'Features/IdentityVerification/id_capture_page.dart';
 import 'Features/IdentityVerification/venezuelan_id_capture_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'Features/Onboarding/login_page.dart';
+import 'Features/Onboarding/forgot_password_page.dart';
+import 'Features/Onboarding/verify_reset_code_page.dart';
+import 'Features/Onboarding/reset_password_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/register/register_cubit.dart';
 import 'core/login/login_cubit.dart';
@@ -148,6 +151,9 @@ class MyApp extends StatelessWidget {
           },
           '/misEnvios': (context) => const MisEnviosPage(),
           '/agencias': (context) => const AgenciasPage(),
+          '/forgot-password': (context) => const ForgotPasswordPage(),
+          '/verify-reset-code': (context) => const VerifyResetCodePage(),
+          '/reset-password': (context) => const ResetPasswordPage(),
         },
       ),
     );

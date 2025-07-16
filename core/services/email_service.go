@@ -144,4 +144,59 @@ func (es *EmailService) SendWelcomeEmail(to, name string) error {
 	}
 	
 	return nil
+}
+
+// SendPasswordResetEmail envía un email con el código de recuperación de contraseña
+func (es *EmailService) SendPasswordResetEmail(to, token string) error {
+	auth := smtp.PlainAuth("", es.SMTPUser, es.SMTPPassword, es.SMTPHost)
+	
+	subject := "Recuperación de Contraseña - MRW Clientes"
+	body := fmt.Sprintf(`
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo { color: #413D60; font-size: 24px; font-weight: bold; }
+        .reset-code { font-size: 32px; font-weight: bold; color: #413D60; text-align: center; padding: 20px; background-color: #f8f9fa; border-radius: 8px; margin: 20px 0; letter-spacing: 4px; font-family: monospace; }
+        .message { color: #333; line-height: 1.6; text-align: center; }
+        .warning { color: #e74c3c; font-size: 14px; margin-top: 20px; }
+        .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+        .button { display: inline-block; background-color: #413D60; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">MRW CLIENTES</div>
+        </div>
+        <div class="message">
+            <h2>Recuperación de Contraseña</h2>
+            <p>Hola,</p>
+            <p>Has solicitado restablecer tu contraseña en MRW Clientes. Para continuar, utiliza el siguiente código de recuperación:</p>
+        </div>
+        <div class="reset-code">%s</div>
+        <div class="message">
+            <p>Este código es válido por 15 minutos.</p>
+            <p class="warning">⚠️ No compartas este código con nadie. Nuestro equipo nunca te solicitará este código por teléfono o email.</p>
+            <p>Si no solicitaste este cambio de contraseña, puedes ignorar este mensaje y tu contraseña permanecerá sin cambios.</p>
+        </div>
+        <div class="footer">
+            <p>© 2024 MRW Clientes. Todos los derechos reservados.</p>
+        </div>
+    </div>
+</body>
+</html>
+`, token)
+
+	msg := []byte(fmt.Sprintf("To: %s\r\nSubject: %s\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n%s", to, subject, body))
+	
+	err := smtp.SendMail(es.SMTPHost+":"+es.SMTPPort, auth, es.SMTPUser, []string{to}, msg)
+	if err != nil {
+		return fmt.Errorf("error enviando email de recuperación: %v", err)
+	}
+	
+	return nil
 } 

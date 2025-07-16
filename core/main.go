@@ -68,6 +68,12 @@ func main() {
 	r.POST("/api/otp/resend", otpController.ResendOTP)
 	r.GET("/api/user/check", otpController.CheckUserByEmail)
 
+	// Password Reset routes
+	passwordResetController := controllers.NewPasswordResetController(db)
+	r.POST("/api/password-reset/request", passwordResetController.RequestPasswordReset)
+	r.POST("/api/password-reset/verify", passwordResetController.VerifyResetCode)
+	r.POST("/api/password-reset/reset", passwordResetController.ResetPassword)
+
 	// Envios routes
 	enviosController := controllers.NewEnviosController(db)
 	// Rutas públicas de envíos

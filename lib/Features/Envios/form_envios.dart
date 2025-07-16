@@ -268,9 +268,38 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nuevo Envío', style: TextStyle(color: Colors.white)),
         backgroundColor: const Color(0xFF413D60),
-        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Volver',
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.add_shopping_cart, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Nuevo Envío',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: ResponsiveUtils.isMobile(context) ? 18 : 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: const Icon(
+              Icons.help_outline,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+        ],
       ),
       backgroundColor: Colors.white,
       body: ResponsiveUtils.responsiveCenter(
@@ -1283,16 +1312,41 @@ class _LocationSelectorScreenState extends State<LocationSelectorScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF413D60),
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(color: Colors.white)),
         backgroundColor: const Color(0xFF413D60),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
           onPressed: () {
             FocusScope.of(context).unfocus();
             Navigator.pop(context);
           },
+          tooltip: 'Volver',
         ),
+        title: Row(
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: Colors.white,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              widget.title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: const Icon(Icons.search, color: Colors.white, size: 20),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(

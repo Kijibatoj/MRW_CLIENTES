@@ -114,16 +114,37 @@ class _AgenciasPageState extends State<AgenciasPage> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: mainBlue,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Buscar Agencias',
-          style: TextStyle(
-            fontSize: isMobile ? 20 : 24,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Volver',
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.store, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Buscar Agencias',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: isMobile ? 18 : 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: const Icon(
+              Icons.location_on_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+        ],
       ),
       body: BlocListener<AgenciasCubit, AgenciasState>(
         listener: (context, state) {

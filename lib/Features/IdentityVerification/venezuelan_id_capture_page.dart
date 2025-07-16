@@ -3,8 +3,6 @@ import 'package:camera/camera.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'dart:io';
 import 'dart:convert';
-import 'dart:typed_data';
-import 'package:image/image.dart' as img;
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -207,6 +205,9 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
       final prefs = await SharedPreferences.getInstance();
       final timestamp = DateTime.now().toIso8601String();
 
+      // Clean old images (keep only last 5)
+      await _cleanOldImages(prefs);
+
       // Save image with timestamp
       await prefs.setString('cedula_image_$timestamp', base64Image);
 
@@ -224,9 +225,45 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
 
       print('Image saved successfully to local database');
       print('Image size: ${base64Image.length} characters');
+      print('Timestamp: $timestamp');
     } catch (e) {
       print('Error saving to database: $e');
       throw Exception('Error al guardar imagen');
+    }
+  }
+
+  Future<void> _cleanOldImages(SharedPreferences prefs) async {
+    try {
+      // Get all keys that start with 'cedula_image_'
+      final keys =
+          prefs
+              .getKeys()
+              .where((key) => key.startsWith('cedula_image_'))
+              .toList();
+
+      if (keys.length > 5) {
+        // Sort keys by timestamp (newest first)
+        keys.sort((a, b) {
+          final timestampA = a.replaceFirst('cedula_image_', '');
+          final timestampB = b.replaceFirst('cedula_image_', '');
+          return timestampB.compareTo(timestampA);
+        });
+
+        // Remove oldest images (keep only last 5)
+        final keysToRemove = keys.skip(5);
+        for (final key in keysToRemove) {
+          await prefs.remove(key);
+          // Also remove corresponding metadata
+          final metadataKey = key.replaceFirst(
+            'cedula_image_',
+            'cedula_metadata_',
+          );
+          await prefs.remove(metadataKey);
+          print('Removed old image: $key');
+        }
+      }
+    } catch (e) {
+      print('Error cleaning old images: $e');
     }
   }
 
@@ -319,15 +356,41 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    const Icon(Icons.refresh, color: Colors.blue, size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Puedes escanear múltiples cédulas',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: Colors.blue),
+                    ),
+                  ],
+                ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () {
                   Navigator.of(context).pop();
-                  Navigator.of(context).pop();
+                  // Resetear el estado para permitir otra captura
+                  setState(() {
+                    _captureReady = false;
+                    _faceDetected = false;
+                    _venezuelanTextDetected = false;
+                  });
                 },
-                child: const Text('Continuar'),
+                child: const Text('Escanear Otra'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  // Navegar directamente al registro en lugar de volver a la pantalla anterior
+                  Navigator.of(context).pushReplacementNamed('/register');
+                },
+                child: const Text('Continuar al Registro'),
               ),
             ],
           ),
@@ -364,18 +427,32 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pushReplacementNamed('/login'),
+          tooltip: 'Volver al Login',
         ),
-        title: Text(
-          'Verificación de Identidad',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: isSmallScreen ? 18 : 20,
-            fontWeight: FontWeight.w600,
-          ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.verified_user, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Verificación de Identidad',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: isSmallScreen ? 18 : 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
         centerTitle: true,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
+          ),
+        ],
       ),
       body: Stack(
         children: [

@@ -221,13 +221,27 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         backgroundColor: mainBlue,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Ubicación de Agencia',
-          style: TextStyle(fontSize: titleSize, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Volver',
+        ),
+        title: Row(
+          children: [
+            const Icon(Icons.map, color: Colors.white, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'Ubicación de Agencia',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: titleSize,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        centerTitle: false,
         actions: [
           if (_loadingLocation || _loadingRoute)
             Container(

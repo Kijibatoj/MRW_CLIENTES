@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import 'register_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -282,6 +282,20 @@ class _LoginPageState extends State<LoginPage> {
                       ),
 
                       SizedBox(height: isMobile ? 24 : 18),
+
+                      // Forgot Password Button
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pushNamed('/forgot-password');
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          textStyle: TextStyle(fontSize: isMobile ? 14 : 12),
+                        ),
+                        child: const Text('¿Olvidaste tu contraseña?'),
+                      ),
+
+                      SizedBox(height: 12),
 
                       // Register Button
                       TextButton(

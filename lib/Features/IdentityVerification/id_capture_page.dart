@@ -72,7 +72,7 @@ class _IdCapturePageState extends State<IdCapturePage> {
       title: 'Confirmar Cédula',
       message:
           '¿Esta es la cédula que deseas guardar?\n\nPuedes verificar que la imagen sea clara y legible antes de continuar.',
-      confirmText: 'Confirmar',
+      confirmText: 'Continuar al Registro',
       cancelText: 'Cancelar',
       onConfirm: () {
         Navigator.pushReplacementNamed(
@@ -180,9 +180,9 @@ class _IdCapturePageState extends State<IdCapturePage> {
                 SizedBox(height: spacing * 2),
                 ElevatedButton(
                   onPressed: () {
-                    Navigator.pop(context);
+                    Navigator.of(context).pushReplacementNamed('/login');
                   },
-                  child: const Text('Volver'),
+                  child: const Text('Volver al Login'),
                 ),
               ],
             ),
