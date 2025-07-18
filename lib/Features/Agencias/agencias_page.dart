@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/agencias/agencias_cubit.dart';
 import '../../core/utils/responsive_utils.dart';
 import 'agencia_map_view.dart';
+import 'package:debounce_throttle/debounce_throttle.dart';
 
 class AgenciasPage extends StatefulWidget {
   const AgenciasPage({Key? key}) : super(key: key);
@@ -18,10 +19,23 @@ class _AgenciasPageState extends State<AgenciasPage> {
   String _searchTerm = '';
   String? _selectedEstado;
   List<String> _availableEstados = [];
+  bool _isSearching = false;
+
+  // Debouncer para la búsqueda
+  late final Debouncer<String> _searchDebouncer;
 
   @override
   void initState() {
     super.initState();
+    // Inicializar el debouncer
+    _searchDebouncer = Debouncer<String>(
+      const Duration(milliseconds: 500),
+      initialValue: "",
+      onChanged: (value) {
+        _performSearch(value);
+      },
+    );
+
     // Cargar agencias al inicializar la página
     context.read<AgenciasCubit>().getAgencias();
     _searchController.addListener(_onSearchChanged);
@@ -31,54 +45,46 @@ class _AgenciasPageState extends State<AgenciasPage> {
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _searchDebouncer.cancel();
     super.dispose();
   }
 
   void _onSearchChanged() {
+    String newSearchTerm = _searchController.text.trim();
     setState(() {
-      _searchTerm = _searchController.text.toLowerCase();
-      _filterAgencias();
+      _searchTerm = newSearchTerm;
     });
+
+    if (newSearchTerm.isEmpty) {
+      // Si no hay término de búsqueda, mostrar todas las agencias
+      context.read<AgenciasCubit>().getAgencias();
+    } else {
+      // Usar el debouncer para evitar muchas llamadas
+      _searchDebouncer.value = newSearchTerm;
+    }
+  }
+
+  void _performSearch(String searchTerm) {
+    if (searchTerm.isEmpty) {
+      context.read<AgenciasCubit>().getAgencias();
+      return;
+    }
+
+    setState(() {
+      _isSearching = true;
+    });
+
+    // Realizar búsqueda en el backend
+    context.read<AgenciasCubit>().searchAgencias(searchTerm);
   }
 
   void _onEstadoChanged(String? estado) {
     setState(() {
       _selectedEstado = estado;
-      _filterAgencias();
     });
-  }
 
-  void _filterAgencias() {
-    List<dynamic> tempFiltered = List.from(_allAgencias);
-
-    // Filtrar por estado primero
-    if (_selectedEstado != null && _selectedEstado!.isNotEmpty) {
-      tempFiltered =
-          tempFiltered.where((agencia) {
-            final agenciaEstado =
-                (agencia['estado'] ?? '').toString().toLowerCase();
-            return agenciaEstado == _selectedEstado!.toLowerCase();
-          }).toList();
-    }
-
-    // Luego filtrar por término de búsqueda
-    if (_searchTerm.isNotEmpty) {
-      tempFiltered =
-          tempFiltered.where((agencia) {
-            final nombre = (agencia['nombre'] ?? '').toString().toLowerCase();
-            final direccion =
-                (agencia['direccion'] ?? '').toString().toLowerCase();
-            final ciudad = (agencia['ciudad'] ?? '').toString().toLowerCase();
-            final estado = (agencia['estado'] ?? '').toString().toLowerCase();
-
-            return nombre.contains(_searchTerm) ||
-                direccion.contains(_searchTerm) ||
-                ciudad.contains(_searchTerm) ||
-                estado.contains(_searchTerm);
-          }).toList();
-    }
-
-    _filteredAgencias = tempFiltered;
+    // Filtrar por estado en el backend
+    context.read<AgenciasCubit>().filterByEstado(estado);
   }
 
   void _updateAvailableEstados() {
@@ -101,6 +107,15 @@ class _AgenciasPageState extends State<AgenciasPage> {
 
   void _selectAgencia(dynamic agencia) {
     Navigator.of(context).pop(agencia);
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {
+      _searchTerm = '';
+      _isSearching = false;
+    });
+    context.read<AgenciasCubit>().getAgencias();
   }
 
   @override
@@ -150,25 +165,36 @@ class _AgenciasPageState extends State<AgenciasPage> {
         listener: (context, state) {
           if (state is AgenciasSuccess) {
             setState(() {
+              _isSearching = false;
               // Manejar diferentes estructuras de respuesta
               if (state.agencias is List) {
                 _allAgencias = state.agencias;
+                _filteredAgencias = state.agencias;
               } else if (state.agencias is Map) {
                 _allAgencias =
                     state.agencias['agencias'] ??
                     state.agencias['data'] ??
                     [state.agencias];
+                _filteredAgencias = _allAgencias;
               } else {
                 _allAgencias = [state.agencias];
+                _filteredAgencias = _allAgencias;
               }
-              _filterAgencias();
-              _updateAvailableEstados(); // Update available states after data is loaded
+              _updateAvailableEstados();
+            });
+          } else if (state is AgenciasError) {
+            setState(() {
+              _isSearching = false;
+            });
+          } else if (state is AgenciasLoading) {
+            setState(() {
+              _isSearching = true;
             });
           }
         },
         child: Column(
           children: [
-            // Barra de búsqueda
+            // Barra de búsqueda mejorada
             Container(
               padding: padding,
               decoration: BoxDecoration(
@@ -181,133 +207,132 @@ class _AgenciasPageState extends State<AgenciasPage> {
                   ),
                 ],
               ),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Buscar por nombre, dirección, ciudad...',
-                  hintStyle: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: isMobile ? 14 : 16,
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText:
+                          'Buscar por código, nombre, dirección o estado...',
+                      hintStyle: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: isMobile ? 14 : 16,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        color: mainBlue,
+                        size: isMobile ? 20 : 24,
+                      ),
+                      suffixIcon:
+                          _searchTerm.isNotEmpty
+                              ? IconButton(
+                                icon: Icon(
+                                  Icons.clear,
+                                  color: mainBlue,
+                                  size: isMobile ? 20 : 24,
+                                ),
+                                onPressed: _clearSearch,
+                              )
+                              : _isSearching
+                              ? SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    mainBlue,
+                                  ),
+                                ),
+                              )
+                              : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: mainBlue, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: isMobile ? 14 : 16,
+                      color: Colors.black87,
+                    ),
                   ),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: mainBlue,
-                    size: isMobile ? 20 : 24,
-                  ),
-                  suffixIcon:
-                      _searchTerm.isNotEmpty
-                          ? IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color: mainBlue,
-                              size: isMobile ? 20 : 24,
+                  const SizedBox(height: 12),
+                  // Información de búsqueda
+                  if (_searchTerm.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: Colors.white70,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Buscando: "$_searchTerm"',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: isMobile ? 12 : 14,
+                              ),
                             ),
-                            onPressed: () {
-                              _searchController.clear();
-                            },
-                          )
-                          : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: mainRed, width: 2),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: isMobile ? 12 : 16,
-                  ),
-                ),
-                style: TextStyle(fontSize: isMobile ? 14 : 16, color: mainBlue),
+                          ),
+                          Text(
+                            '${_filteredAgencias.length} resultado(s)',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: isMobile ? 12 : 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
-
-            // Filtro por estado
-            if (_availableEstados.isNotEmpty)
-              Container(
-                padding: EdgeInsets.fromLTRB(padding.left, 8, padding.right, 8),
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  border: Border(
-                    bottom: BorderSide(color: Colors.grey[300]!, width: 1),
-                  ),
-                ),
-                child: DropdownButtonFormField<String>(
-                  value: _selectedEstado,
-                  decoration: InputDecoration(
-                    labelText: 'Filtrar por Estado',
-                    prefixIcon: Icon(
-                      Icons.location_on_outlined,
-                      color: mainBlue,
-                    ),
-                    suffixIcon:
-                        _selectedEstado != null
-                            ? IconButton(
-                              icon: Icon(Icons.clear, color: mainRed),
-                              onPressed: () => _onEstadoChanged(null),
-                            )
-                            : null,
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: mainBlue.withOpacity(0.3)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: mainBlue.withOpacity(0.3)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: mainBlue, width: 2),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: isMobile ? 8 : 12,
-                    ),
-                  ),
-                  style: TextStyle(
-                    fontSize: isMobile ? 14 : 16,
-                    color: mainBlue,
-                  ),
-                  dropdownColor: Colors.white,
-                  items: [
-                    DropdownMenuItem<String>(
-                      value: null,
-                      child: Text(
-                        'Todos los estados',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                    ..._availableEstados.map(
-                      (estado) => DropdownMenuItem<String>(
-                        value: estado,
-                        child: Text(estado),
-                      ),
-                    ),
-                  ],
-                  onChanged: _onEstadoChanged,
-                  isExpanded: true,
-                ),
-              ),
-
-            // Contenido principal
+            // Lista de agencias
             Expanded(
               child: BlocBuilder<AgenciasCubit, AgenciasState>(
                 builder: (context, state) {
                   if (state is AgenciasLoading) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFF413D60),
-                        ),
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(mainBlue),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Buscando agencias...',
+                            style: TextStyle(
+                              color: mainBlue,
+                              fontSize: isMobile ? 14 : 16,
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   }
@@ -317,87 +342,35 @@ class _AgenciasPageState extends State<AgenciasPage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: isMobile ? 64 : 80,
-                            color: mainRed,
-                          ),
+                          Icon(Icons.error_outline, size: 64, color: mainRed),
                           const SizedBox(height: 16),
                           Text(
-                            'Error',
+                            'Error al cargar agencias',
                             style: TextStyle(
-                              fontSize: isMobile ? 20 : 24,
-                              fontWeight: FontWeight.bold,
-                              color: mainBlue,
+                              color: mainRed,
+                              fontSize: isMobile ? 16 : 18,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Padding(
-                            padding: padding,
-                            child: Text(
-                              state.message,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: isMobile ? 14 : 16,
-                                color: Colors.grey[600],
-                              ),
+                          Text(
+                            state.message,
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: isMobile ? 14 : 16,
                             ),
+                            textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
                           ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: mainBlue,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 32,
-                                vertical: isMobile ? 12 : 16,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
                             onPressed: () {
                               context.read<AgenciasCubit>().getAgencias();
                             },
-                            child: Text(
-                              'Reintentar',
-                              style: TextStyle(
-                                fontSize: isMobile ? 14 : 16,
-                                fontWeight: FontWeight.bold,
-                              ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: mainBlue,
+                              foregroundColor: Colors.white,
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  if (_filteredAgencias.isEmpty && _allAgencias.isNotEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.search_off,
-                            size: isMobile ? 64 : 80,
-                            color: Colors.grey[400],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No se encontraron resultados',
-                            style: TextStyle(
-                              fontSize: isMobile ? 18 : 22,
-                              fontWeight: FontWeight.bold,
-                              color: mainBlue,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Intenta con otros términos de búsqueda',
-                            style: TextStyle(
-                              fontSize: isMobile ? 14 : 16,
-                              color: Colors.grey[600],
-                            ),
+                            child: const Text('Reintentar'),
                           ),
                         ],
                       ),
@@ -410,19 +383,42 @@ class _AgenciasPageState extends State<AgenciasPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.store_outlined,
-                            size: isMobile ? 64 : 80,
+                            Icons.search_off,
+                            size: 64,
                             color: Colors.grey[400],
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No hay agencias disponibles',
+                            _searchTerm.isEmpty
+                                ? 'No hay agencias disponibles'
+                                : 'No se encontraron agencias',
                             style: TextStyle(
-                              fontSize: isMobile ? 18 : 22,
-                              fontWeight: FontWeight.bold,
-                              color: mainBlue,
+                              color: Colors.grey[600],
+                              fontSize: isMobile ? 16 : 18,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _searchTerm.isEmpty
+                                ? 'Intenta cargar de nuevo'
+                                : 'Intenta con otro término de búsqueda',
+                            style: TextStyle(
+                              color: Colors.grey[500],
+                              fontSize: isMobile ? 14 : 16,
+                            ),
+                          ),
+                          if (_searchTerm.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: _clearSearch,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: mainBlue,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: const Text('Limpiar búsqueda'),
+                            ),
+                          ],
                         ],
                       ),
                     );
@@ -433,14 +429,7 @@ class _AgenciasPageState extends State<AgenciasPage> {
                     itemCount: _filteredAgencias.length,
                     itemBuilder: (context, index) {
                       final agencia = _filteredAgencias[index];
-                      return _AgenciaCard(
-                        agencia: agencia,
-                        isMobile: isMobile,
-                        mainBlue: mainBlue,
-                        mainRed: mainRed,
-                        onMapTap: () => _showAgenciaOnMap(agencia),
-                        onSelectTap: () => _selectAgencia(agencia),
-                      );
+                      return _buildAgenciaCard(agencia, isMobile, mainBlue);
                     },
                   );
                 },
@@ -451,221 +440,142 @@ class _AgenciasPageState extends State<AgenciasPage> {
       ),
     );
   }
-}
 
-class _AgenciaCard extends StatelessWidget {
-  final dynamic agencia;
-  final bool isMobile;
-  final Color mainBlue;
-  final Color mainRed;
-  final VoidCallback? onMapTap;
-  final VoidCallback? onSelectTap;
-
-  const _AgenciaCard({
-    required this.agencia,
-    required this.isMobile,
-    required this.mainBlue,
-    required this.mainRed,
-    this.onMapTap,
-    this.onSelectTap,
-    Key? key,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildAgenciaCard(dynamic agencia, bool isMobile, Color mainBlue) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.white, Colors.grey[50]!],
-          ),
-        ),
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: InkWell(
+        onTap: () => _selectAgencia(agencia),
+        borderRadius: BorderRadius.circular(8),
         child: Padding(
-          padding: EdgeInsets.all(isMobile ? 16 : 20),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  // Código de la agencia
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: mainBlue.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Icon(
-                      Icons.store,
-                      color: mainBlue,
-                      size: isMobile ? 20 : 24,
+                    child: Text(
+                      agencia['codigo'] ?? 'N/A',
+                      style: TextStyle(
+                        color: mainBlue,
+                        fontSize: isMobile ? 12 : 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Flexible(
+                  // Nombre de la agencia
+                  Expanded(
                     child: Text(
-                      agencia['nombre'] ?? 'Agencia sin nombre',
+                      agencia['nombre'] ?? 'Sin nombre',
                       style: TextStyle(
                         fontSize: isMobile ? 16 : 18,
-                        fontWeight: FontWeight.bold,
-                        color: mainBlue,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
                       ),
                     ),
                   ),
+                  // Botón de mapa
+                  IconButton(
+                    onPressed: () => _showAgenciaOnMap(agencia),
+                    icon: Icon(
+                      Icons.map,
+                      color: mainBlue,
+                      size: isMobile ? 20 : 24,
+                    ),
+                    tooltip: 'Ver en mapa',
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (agencia['direccion'] != null) ...[
-                _InfoRow(
-                  icon: Icons.location_on,
-                  label: 'Dirección',
-                  value: agencia['direccion'].toString(),
-                  isMobile: isMobile,
-                  mainBlue: mainBlue,
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (agencia['ciudad'] != null) ...[
-                _InfoRow(
-                  icon: Icons.location_city,
-                  label: 'Ciudad',
-                  value: agencia['ciudad'].toString(),
-                  isMobile: isMobile,
-                  mainBlue: mainBlue,
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (agencia['estado'] != null) ...[
-                _InfoRow(
-                  icon: Icons.map,
-                  label: 'Estado',
-                  value: agencia['estado'].toString(),
-                  isMobile: isMobile,
-                  mainBlue: mainBlue,
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (agencia['telefono'] != null) ...[
-                _InfoRow(
-                  icon: Icons.phone,
-                  label: 'Teléfono',
-                  value: agencia['telefono'].toString(),
-                  isMobile: isMobile,
-                  mainBlue: mainBlue,
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (agencia['horario'] != null) ...[
-                _InfoRow(
-                  icon: Icons.access_time,
-                  label: 'Horario',
-                  value: agencia['horario'].toString(),
-                  isMobile: isMobile,
-                  mainBlue: mainBlue,
-                ),
-                const SizedBox(height: 16),
-              ],
-              // Botones de acción
-              Row(
-                children: [
-                  if (onMapTap != null)
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: mainBlue,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: isMobile ? 8 : 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: onMapTap,
-                        icon: Icon(Icons.map, size: isMobile ? 16 : 18),
-                        label: Text(
-                          'Ver en Mapa',
-                          style: TextStyle(
-                            fontSize: isMobile ? 12 : 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+              const SizedBox(height: 8),
+              // Dirección
+              if (agencia['direccion'] != null &&
+                  agencia['direccion'] != '') ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.location_on,
+                      size: isMobile ? 16 : 18,
+                      color: Colors.grey[600],
                     ),
-                  if (onMapTap != null && onSelectTap != null)
                     const SizedBox(width: 8),
-                  if (onSelectTap != null)
                     Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: mainBlue,
-                          side: BorderSide(color: mainBlue, width: 1.5),
-                          padding: EdgeInsets.symmetric(
-                            vertical: isMobile ? 8 : 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: onSelectTap,
-                        icon: Icon(Icons.check, size: isMobile ? 16 : 18),
-                        label: Text(
-                          'Seleccionar',
-                          style: TextStyle(
-                            fontSize: isMobile ? 12 : 14,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      child: Text(
+                        agencia['direccion'].toString(),
+                        style: TextStyle(
+                          fontSize: isMobile ? 14 : 16,
+                          color: Colors.grey[700],
                         ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+              ],
+              // Teléfono
+              if (agencia['telefono'] != null && agencia['telefono'] != '') ...[
+                Row(
+                  children: [
+                    Icon(
+                      Icons.phone,
+                      size: isMobile ? 16 : 18,
+                      color: Colors.grey[600],
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      agencia['telefono'].toString(),
+                      style: TextStyle(
+                        fontSize: isMobile ? 14 : 16,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 8),
+              // Botón de selección
+              Container(
+                width: double.infinity,
+                height: 1,
+                color: Colors.grey[200],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Toca para seleccionar',
+                    style: TextStyle(
+                      fontSize: isMobile ? 12 : 14,
+                      color: mainBlue,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: isMobile ? 14 : 16,
+                    color: mainBlue,
+                  ),
                 ],
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final bool isMobile;
-  final Color mainBlue;
-
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.isMobile,
-    required this.mainBlue,
-    Key? key,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: isMobile ? 16 : 18, color: mainBlue.withAlpha(178)),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: isMobile ? 14 : 15,
-              color: Colors.grey[700],
-              height: 1.2,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

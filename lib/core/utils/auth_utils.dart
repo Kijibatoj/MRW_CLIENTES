@@ -130,6 +130,19 @@ class AuthUtils {
     return userEmail;
   }
 
+  /// Guarda el email del usuario
+  static Future<void> saveUserEmail(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyUserEmail, email);
+
+    // También actualizar en los datos completos del usuario si existen
+    final userData = await getUserData();
+    if (userData != null) {
+      userData['correo'] = email;
+      await prefs.setString(_keyUserData, json.encode(userData));
+    }
+  }
+
   /// Obtiene el documento del usuario
   static Future<String?> getUserDocumento() async {
     final prefs = await SharedPreferences.getInstance();

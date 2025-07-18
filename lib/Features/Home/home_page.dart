@@ -358,21 +358,25 @@ class _HomePageState extends State<HomePage>
           // Contenido principal
           SafeArea(
             child: Padding(
-              padding: padding,
+              padding: EdgeInsets.only(
+                left: padding.left,
+                right: padding.right,
+                top: isMobile ? 50 : padding.top,
+                bottom: padding.bottom,
+              ),
               child: Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SizedBox(height: 24),
+                    SizedBox(height: isMobile ? 30 : 24),
                     Text(
                       'Bienvenido a MRW',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         color: mainBlue,
                         fontWeight: FontWeight.bold,
-                        fontSize: isMobile ? 24 : 32, // más pequeño en móvil
+                        fontSize: isMobile ? 20 : 32, // más pequeño en móvil
                       ),
                     ),
                     if (_userName != null && _userName!.isNotEmpty) ...[
@@ -384,146 +388,19 @@ class _HomePageState extends State<HomePage>
                         ).textTheme.displayLarge?.copyWith(
                           color: mainRed,
                           fontWeight: FontWeight.bold,
-                          fontSize: isMobile ? 18 : 26, // más pequeño en móvil
+                          fontSize: isMobile ? 16 : 26, // más pequeño en móvil
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    SizedBox(height: isMobile ? 16 : 24),
                     // Menú responsive
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final optionCards = [
-                          _HomeOptionCard(
-                            icon: Icons.local_shipping,
-                            label: 'Crear Envío',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed('/formEnvios');
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.location_on,
-                            label: 'Buscar Tracking',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed('/tracking');
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.inbox_outlined,
-                            label: 'Mis Envíos',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed('/envios');
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.send,
-                            label: 'Envios precargados',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed(
-                                '/misEnvios',
-                                arguments: {'tipo': 'precargados'},
-                              );
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.inbox,
-                            label: 'Envios realizados',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed(
-                                '/misEnvios',
-                                arguments: {'tipo': 'realizados'},
-                              );
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.store,
-                            label: 'Buscar Agencia',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: () {
-                              Navigator.of(context).pushNamed('/agencias');
-                            },
-                          ),
-                          _HomeOptionCard(
-                            icon: Icons.contact_support,
-                            label: 'Contactar MRW',
-                            color: mainRed,
-                            textColor: mainBlue,
-                            onTap: _openWhatsApp,
-                          ),
-                        ];
-                        if (ResponsiveUtils.isDesktop(context)) {
-                          // Desktop: Grid 3x2 centrado para mostrar todas las opciones
-                          return ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: 700),
-                            child: GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 3,
-                              crossAxisSpacing: spacing * 2,
-                              mainAxisSpacing: spacing * 2,
-                              childAspectRatio: 1.1,
-                              children: optionCards,
-                            ),
-                          );
-                        } else if (ResponsiveUtils.isTablet(context)) {
-                          // Tablet: scroll horizontal, cuadros medianos
-                          return SizedBox(
-                            height: 120,
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children:
-                                    optionCards
-                                        .map(
-                                          (card) => Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6.0,
-                                            ),
-                                            child: SizedBox(
-                                              width: 90,
-                                              height: 90,
-                                              child: card,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                              ),
-                            ),
-                          );
-                        } else {
-                          // Móvil: grid vertical, cuadros aún más pequeños y menos espacio
-                          return Expanded(
-                            child: GridView.count(
-                              shrinkWrap: true,
-                              padding: EdgeInsets.zero,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 2,
-                              mainAxisSpacing: 2,
-                              childAspectRatio: 1.2, // más bajo
-                              children:
-                                  optionCards.map((card) {
-                                    return SizedBox(
-                                      width: 54,
-                                      height: 54,
-                                      child: card,
-                                    );
-                                  }).toList(),
-                            ),
-                          );
-                        }
-                      },
+                    Flexible(
+                      child: _buildResponsiveMenu(
+                        context,
+                        spacing,
+                        mainRed,
+                        mainBlue,
+                      ),
                     ),
                   ],
                 ),
@@ -533,6 +410,188 @@ class _HomePageState extends State<HomePage>
         ],
       ),
     );
+  }
+
+  Widget _buildResponsiveMenu(
+    BuildContext context,
+    double spacing,
+    Color mainRed,
+    Color mainBlue,
+  ) {
+    final optionCards = [
+      _HomeOptionCard(
+        icon: Icons.local_shipping,
+        label: 'Crear Envío',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(context).pushNamed('/formEnvios');
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.location_on,
+        label: 'Buscar Tracking',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(context).pushNamed('/tracking');
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.inbox_outlined,
+        label: 'Mis Envíos',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(context).pushNamed('/envios');
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.send,
+        label: 'Envios precargados',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(
+            context,
+          ).pushNamed('/misEnvios', arguments: {'tipo': 'precargados'});
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.inbox,
+        label: 'Envios realizados',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(
+            context,
+          ).pushNamed('/misEnvios', arguments: {'tipo': 'realizados'});
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.store,
+        label: 'Buscar Agencia',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(context).pushNamed('/agencias');
+        },
+      ),
+      _HomeOptionCard(
+        icon: Icons.contact_support,
+        label: 'Contactar MRW',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: _openWhatsApp,
+      ),
+      _HomeOptionCard(
+        icon: Icons.person,
+        label: 'Perfil',
+        color: mainRed,
+        textColor: mainBlue,
+        onTap: () {
+          Navigator.of(context).pushNamed('/perfil');
+        },
+      ),
+    ];
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    if (ResponsiveUtils.isDesktop(context)) {
+      // Desktop: Grid 4x2 centrado para mostrar todas las opciones
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 800),
+        child: GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 4,
+          crossAxisSpacing: spacing * 2,
+          mainAxisSpacing: spacing * 2,
+          childAspectRatio: 1.1,
+          children: optionCards,
+        ),
+      );
+    } else if (ResponsiveUtils.isTablet(context)) {
+      // Tablet: scroll horizontal, cuadros medianos
+      return SizedBox(
+        height: 120,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children:
+                optionCards
+                    .map(
+                      (card) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                        child: SizedBox(width: 90, height: 90, child: card),
+                      ),
+                    )
+                    .toList(),
+          ),
+        ),
+      );
+    } else {
+      // Móvil: scroll horizontal con cards más grandes, organizadas en filas
+      return Column(
+        children: [
+          // Primera fila con scroll horizontal
+          SizedBox(
+            height: 120,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children:
+                    optionCards
+                        .take(4)
+                        .map(
+                          (card) => Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6.0,
+                            ),
+                            child: SizedBox(
+                              width: 110,
+                              height: 120,
+                              child: card,
+                            ),
+                          ),
+                        )
+                        .toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 15),
+          // Segunda fila con scroll horizontal
+          SizedBox(
+            height: 120,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children:
+                    optionCards
+                        .skip(4)
+                        .map(
+                          (card) => Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6.0,
+                            ),
+                            child: SizedBox(
+                              width: 110,
+                              height: 120,
+                              child: card,
+                            ),
+                          ),
+                        )
+                        .toList(),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
   }
 }
 
@@ -554,40 +613,69 @@ class _HomeOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = ResponsiveUtils.isDesktop(context);
+    final isTablet = ResponsiveUtils.isTablet(context);
     final isMobile = ResponsiveUtils.isMobile(context);
-    final iconSize = isMobile ? 25.0 : 48.0;
-    final fontSize = isMobile ? 15.0 : 20.0;
+    final isSmallMobile = screenWidth < 360;
+
+    // Tamaños adaptativos para iconos
+    double iconSize;
+    double fontSize;
+
+    if (isDesktop) {
+      iconSize = 48.0;
+      fontSize = 16.0;
+    } else if (isTablet) {
+      iconSize = 36.0;
+      fontSize = 12.0;
+    } else if (isSmallMobile) {
+      iconSize = 32.0;
+      fontSize = 11.0;
+    } else {
+      iconSize = 36.0;
+      fontSize = 12.0;
+    }
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.all(1),
+        margin: EdgeInsets.symmetric(
+          horizontal: isSmallMobile ? 3 : (isMobile ? 4 : 2),
+          vertical: isSmallMobile ? 3 : (isMobile ? 3 : 2),
+        ),
+        padding: EdgeInsets.all(isSmallMobile ? 8 : (isMobile ? 10 : 12)),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(isSmallMobile ? 8 : 10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 2,
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 3,
               offset: const Offset(0, 1),
             ),
           ],
-          border: Border.all(color: color.withAlpha(20), width: 1),
+          border: Border.all(color: color.withAlpha(30), width: 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color, size: iconSize),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: textColor,
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
+            SizedBox(height: isSmallMobile ? 6 : (isMobile ? 8 : 8)),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmallMobile ? 4 : (isMobile ? 6 : 8),
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

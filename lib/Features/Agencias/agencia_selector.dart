@@ -11,8 +11,6 @@ class AgenciaSelector extends StatefulWidget {
   final String? label;
   final String? hint;
   final bool required;
-  final String? estadoFilter; // New parameter for filtering by state
-
   const AgenciaSelector({
     Key? key,
     this.selectedAgencia,
@@ -20,7 +18,6 @@ class AgenciaSelector extends StatefulWidget {
     this.label,
     this.hint,
     this.required = false,
-    this.estadoFilter, // Add the state filter parameter
   }) : super(key: key);
 
   @override
@@ -74,32 +71,41 @@ class _AgenciaSelectorState extends State<AgenciaSelector> {
                 Expanded(
                   child:
                       widget.selectedAgencia != null
-                          ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          ? Row(
                             children: [
-                              Text(
-                                widget.selectedAgencia['nombre'] ??
-                                    'Agencia seleccionada',
-                                style: TextStyle(
-                                  fontSize: isMobile ? 14 : 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: mainBlue,
+                              // Mostrar código de agencia si existe
+                              if (widget.selectedAgencia['codigo'] != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: mainBlue.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    widget.selectedAgencia['codigo'].toString(),
+                                    style: TextStyle(
+                                      fontSize: isMobile ? 10 : 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: mainBlue,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  widget.selectedAgencia['nombre'] ??
+                                      'Agencia seleccionada',
+                                  style: TextStyle(
+                                    fontSize: isMobile ? 14 : 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: mainBlue,
+                                  ),
                                 ),
                               ),
-                              if (widget.selectedAgencia['direccion'] !=
-                                  null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  widget.selectedAgencia['direccion']
-                                      .toString(),
-                                  style: TextStyle(
-                                    fontSize: isMobile ? 12 : 14,
-                                    color: Colors.grey[600],
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
                             ],
                           )
                           : Text(
@@ -181,7 +187,7 @@ class _AgenciaSelectorState extends State<AgenciaSelector> {
   void _openAgenciaSelector() async {
     // Asegurar que las agencias estén cargadas
     if (!mounted) return;
-    context.read<AgenciasCubit>().getAgencias(widget.estadoFilter);
+    context.read<AgenciasCubit>().getAgencias();
 
     final result = await Navigator.of(
       context,

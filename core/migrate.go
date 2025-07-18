@@ -304,6 +304,27 @@ func (v *DatabaseValidator) getExpectedTables() []TableInfo {
 				"CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets(email)",
 			},
 		},
+		{
+			Model: &models.EmailChange{},
+			Name:  "email_changes",
+			Columns: []ColumnInfo{
+				{"id", "SERIAL", false, nil},
+				{"usuario_id", "INTEGER", false, nil},
+				{"nuevo_email", "VARCHAR(150)", false, nil},
+				{"codigo", "VARCHAR(6)", false, nil},
+				{"expiracion", "TIMESTAMP", false, nil},
+				{"verificado", "BOOLEAN", true, stringPtr("false")},
+				{"fecha_creacion", "TIMESTAMP", false, nil},
+				{"fecha_actualizacion", "TIMESTAMP", false, nil},
+			},
+			Indexes: []string{
+				"CREATE INDEX IF NOT EXISTS idx_email_changes_usuario_id ON email_changes(usuario_id)",
+				"CREATE INDEX IF NOT EXISTS idx_email_changes_codigo ON email_changes(codigo)",
+			},
+			ForeignKeys: []ForeignKeyInfo{
+				{"usuario_id", "usuarios", "id"},
+			},
+		},
 	}
 }
 
@@ -584,6 +605,7 @@ func (v *DatabaseValidator) executeGORMMigration() {
 		&models.EnviosStatus{},
 		&models.Envio{},
 		&models.PasswordReset{},
+		&models.EmailChange{},
 	}
 
 	for _, model := range models {

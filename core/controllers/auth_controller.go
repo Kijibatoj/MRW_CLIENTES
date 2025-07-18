@@ -199,3 +199,39 @@ func (ac *AuthController) IniciarSesion(c *gin.Context) {
 		},
 	})
 }
+
+// CheckEmailAvailability verifica si un correo electrónico está disponible
+func (ac *AuthController) CheckEmailAvailability(c *gin.Context) {
+	var request struct {
+		Email string `json:"email" binding:"required,email"`
+	}
+
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Verificar si el email ya existe
+	var usuario models.Usuario
+	err := ac.DB.Where("correo = ?", request.Email).First(&usuario).Error
+	
+	if err == gorm.ErrRecordNotFound {
+		// El correo no existe, está disponible
+		c.JSON(http.StatusOK, gin.H{
+			"exists": false,
+			"message": "Email disponible",
+		})
+		return
+	}
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error en la base de datos"})
+		return
+	}
+
+	// El correo ya existe
+	c.JSON(http.StatusOK, gin.H{
+		"exists": true,
+		"message": "Email ya está en uso",
+	})
+}

@@ -76,6 +76,104 @@ class AgenciasCubit extends Cubit<AgenciasState> {
     }
   }
 
+  // Búsqueda por código, nombre o estado (filtrado local)
+  Future<void> searchAgencias(String searchTerm) async {
+    if (searchTerm.isEmpty) {
+      // Si no hay término de búsqueda, mostrar todas las agencias
+      emit(AgenciasSuccess(_allAgencias));
+      return;
+    }
+
+    emit(AgenciasLoading());
+
+    try {
+      // Si no tenemos agencias cargadas, cargarlas primero
+      if (_allAgencias.isEmpty) {
+        await _loadAllAgencias();
+      }
+
+      // Filtrar localmente por término de búsqueda
+      final filteredAgencias =
+          _allAgencias.where((agencia) {
+            final codigo = (agencia['codigo'] ?? '').toString().toLowerCase();
+            final nombre = (agencia['nombre'] ?? '').toString().toLowerCase();
+            final direccion =
+                (agencia['direccion'] ?? '').toString().toLowerCase();
+            final estado = (agencia['estado'] ?? '').toString().toLowerCase();
+            final searchLower = searchTerm.toLowerCase();
+
+            return codigo.contains(searchLower) ||
+                nombre.contains(searchLower) ||
+                direccion.contains(searchLower) ||
+                estado.contains(searchLower);
+          }).toList();
+
+      emit(AgenciasSuccess(filteredAgencias));
+    } catch (e) {
+      print('Error searching agencies: $e');
+      emit(AgenciasError('Error al buscar agencias: ${e.toString()}'));
+    }
+  }
+
+  // Buscar agencia por código específico
+  Future<void> getAgenciaByCodigo(String codigo) async {
+    emit(AgenciasLoading());
+
+    try {
+      // Si no tenemos agencias cargadas, cargarlas primero
+      if (_allAgencias.isEmpty) {
+        await _loadAllAgencias();
+      }
+
+      // Buscar la agencia por código
+      final agencia =
+          _allAgencias.where((agencia) {
+            final agenciaCodigo =
+                (agencia['codigo'] ?? '').toString().toLowerCase();
+            return agenciaCodigo == codigo.toLowerCase();
+          }).toList();
+
+      if (agencia.isNotEmpty) {
+        emit(AgenciasSuccess(agencia));
+      } else {
+        emit(AgenciasError('Agencia no encontrada'));
+      }
+    } catch (e) {
+      print('Error searching agency by code: $e');
+      emit(AgenciasError('Error al buscar agencia: ${e.toString()}'));
+    }
+  }
+
+  // Método privado para cargar todas las agencias
+  Future<void> _loadAllAgencias() async {
+    const apiUrl = 'https://phoenixos.mrwve.com/api/consultar-agencias/v1';
+
+    final headers = {
+      'Authorization': '1b3885de2471d63bbbbb481cf35fe1d87d35ccc8',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+
+    final response = await http.get(Uri.parse(apiUrl), headers: headers);
+
+    if (response.statusCode == 200) {
+      final responseData = jsonDecode(response.body);
+
+      List<dynamic> agencias = [];
+      if (responseData is List && responseData.isNotEmpty) {
+        agencias = responseData;
+      } else if (responseData is Map && responseData.containsKey('data')) {
+        agencias = responseData['data'];
+      } else {
+        agencias = [responseData];
+      }
+
+      _allAgencias = agencias;
+    } else {
+      throw Exception('Error al cargar agencias: ${response.statusCode}');
+    }
+  }
+
   void filterByEstado(String? estado) {
     _selectedEstado = estado;
     final filteredAgencias = _applyEstadoFilter(_allAgencias, estado);

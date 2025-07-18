@@ -29,6 +29,8 @@ import 'core/agencias/agencias_cubit.dart';
 import 'core/envios/envios_cubit.dart';
 import 'Features/Agencias/agencias_page.dart';
 import 'Features/Envios/envios_page.dart';
+import 'Features/Perfil/perfil_page.dart';
+import 'Features/Perfil/verify_email_change_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -158,6 +160,13 @@ class MyApp extends StatelessWidget {
           '/forgot-password': (context) => const ForgotPasswordPage(),
           '/verify-reset-code': (context) => const VerifyResetCodePage(),
           '/reset-password': (context) => const ResetPasswordPage(),
+          '/perfil': (context) => const PerfilPage(),
+          '/verify-email-change': (context) {
+            final args =
+                ModalRoute.of(context)!.settings.arguments
+                    as Map<String, dynamic>?;
+            return VerifyEmailChangePage(newEmail: args?['newEmail'] ?? '');
+          },
         },
       ),
     );

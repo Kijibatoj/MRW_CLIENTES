@@ -60,6 +60,7 @@ func main() {
 	r.POST("/api/auth/registrar", authController.Registrar)
 	r.POST("/api/auth/iniciar-sesion", authController.IniciarSesion)
 	r.POST("/api/auth/crear-usuario", authController.CrearUsuario)
+	r.POST("/api/auth/check-email", authController.CheckEmailAvailability)
 
 	// OTP routes
 	otpController := controllers.NewOTPController(db)
@@ -73,6 +74,12 @@ func main() {
 	r.POST("/api/password-reset/request", passwordResetController.RequestPasswordReset)
 	r.POST("/api/password-reset/verify", passwordResetController.VerifyResetCode)
 	r.POST("/api/password-reset/reset", passwordResetController.ResetPassword)
+
+	// Email Change routes
+	emailChangeController := controllers.NewEmailChangeController(db)
+	r.POST("/api/email-change/request", emailChangeController.RequestEmailChange)
+	r.POST("/api/email-change/verify", emailChangeController.VerifyEmailChange)
+	r.POST("/api/email-change/resend", emailChangeController.ResendEmailChangeCode)
 
 	// Envios routes
 	enviosController := controllers.NewEnviosController(db)

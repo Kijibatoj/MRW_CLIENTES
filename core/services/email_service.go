@@ -199,4 +199,59 @@ func (es *EmailService) SendPasswordResetEmail(to, token string) error {
 	}
 	
 	return nil
+}
+
+// SendEmailChangeCode envía un código de verificación para cambio de correo
+func (es *EmailService) SendEmailChangeCode(to, code string) error {
+	auth := smtp.PlainAuth("", es.SMTPUser, es.SMTPPassword, es.SMTPHost)
+	
+	subject := "Código de Verificación - Cambio de Correo MRW"
+	body := fmt.Sprintf(`
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo { color: #413D60; font-size: 24px; font-weight: bold; }
+        .title { color: #413D60; font-size: 20px; font-weight: bold; margin-bottom: 20px; }
+        .change-code { font-size: 32px; font-weight: bold; color: #413D60; text-align: center; padding: 20px; background-color: #f8f9fa; border-radius: 8px; margin: 20px 0; letter-spacing: 6px; }
+        .message { color: #333; line-height: 1.6; }
+        .warning { background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">MRW CLIENTES</div>
+        </div>
+        <div class="title">Verificación de Cambio de Correo</div>
+        <div class="message">
+            <p>Has solicitado cambiar tu dirección de correo electrónico.</p>
+            <p>Usa el siguiente código para confirmar el cambio:</p>
+        </div>
+        <div class="change-code">%s</div>
+        <div class="message">
+            <p>Este código es válido por 15 minutos.</p>
+            <p class="warning">⚠️ No compartas este código con nadie. Si no solicitaste este cambio, puedes ignorar este mensaje.</p>
+            <p>Una vez confirmado, tu correo electrónico será actualizado y deberás usar el nuevo correo para iniciar sesión.</p>
+        </div>
+        <div class="footer">
+            <p>© 2024 MRW Clientes. Todos los derechos reservados.</p>
+        </div>
+    </div>
+</body>
+</html>
+`, code)
+
+	msg := []byte(fmt.Sprintf("To: %s\r\nSubject: %s\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n%s", to, subject, body))
+	
+	err := smtp.SendMail(es.SMTPHost+":"+es.SMTPPort, auth, es.SMTPUser, []string{to}, msg)
+	if err != nil {
+		return fmt.Errorf("error enviando código de cambio de correo: %v", err)
+	}
+	
+	return nil
 } 

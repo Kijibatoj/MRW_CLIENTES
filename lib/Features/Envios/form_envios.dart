@@ -42,7 +42,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
   String? _destinatarioTipoDoc;
 
-  int _tipoEntrega = 0; // 0: Agencia, 1: Domicilio, 2: Plataforma
+  int _tipoEntrega = 1; // 0: Agencia, 1: Domicilio, 2: Plataforma
   dynamic _selectedAgencia; // Agencia seleccionada para entrega
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
@@ -329,6 +329,22 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         );
                         return;
                       }
+
+                      // Validar ubicación solo si NO es entrega en agencia
+                      if (_tipoEntrega != 0) {
+                        if (_selectedEstado == null ||
+                            _selectedMunicipio == null ||
+                            _parroquiaController.text.isEmpty) {
+                          AlertService.showError(
+                            context,
+                            message:
+                                'Por favor completa la información de ubicación (estado, municipio y parroquia)',
+                            title: 'Ubicación Requerida',
+                          );
+                          return;
+                        }
+                      }
+
                       setState(() => _currentStep += 1);
                     }
                   } else {
@@ -639,24 +655,28 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     ),
                 const SizedBox(height: 16),
 
-                // Selectores de ubicación
-                _buildLocationSelectors(),
-                const SizedBox(height: 16),
+                // Debug print
+                // print('Tipo de entrega actual: $_tipoEntrega');
 
-                // Dirección
-                _buildTextFormField(
-                  controller: _destinatarioDireccionController,
-                  label: 'Dirección*',
-                  validator:
-                      (value) => value!.isEmpty ? 'Campo requerido' : null,
-                ),
-                const SizedBox(height: 16),
+                // Selectores de ubicación (solo si NO es entrega en agencia)
+                if (_tipoEntrega != 0) ...[
+                  _buildLocationSelectors(),
+                  const SizedBox(height: 16),
+                ],
 
-                // Selector de agencia (solo si tipo de entrega es agencia y se ha completado la ubicación)
-                if (_tipoEntrega == 0 &&
-                    _selectedEstado != null &&
-                    _selectedMunicipio != null &&
-                    _parroquiaController.text.isNotEmpty) ...[
+                // Dirección (solo si NO es entrega en agencia)
+                if (_tipoEntrega != 0) ...[
+                  _buildTextFormField(
+                    controller: _destinatarioDireccionController,
+                    label: 'Dirección*',
+                    validator:
+                        (value) => value!.isEmpty ? 'Campo requerido' : null,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Selector de agencia (solo si tipo de entrega es agencia)
+                if (_tipoEntrega == 0) ...[
                   AgenciaSelector(
                     selectedAgencia: _selectedAgencia,
                     onAgenciaSelected: (agencia) {
@@ -665,10 +685,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                       });
                     },
                     label: 'Agencia de Entrega*',
-                    hint: 'Seleccionar agencia donde se entregará el paquete',
+                    hint: 'Buscar agencia por código, nombre o estado',
                     required: true,
-                    estadoFilter:
-                        _selectedEstado?['nombre'], // Pass selected state for filtering
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -739,20 +757,23 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             'Documento:',
             '${_destinatarioTipoDoc ?? ''}-${_destinatarioDocController.text}',
           ),
-          _buildResumenItem(
-            'Ubicación:',
-            [
-              _selectedEstado?['nombre'],
-              _selectedMunicipio?['nombre'],
-              _parroquiaController.text.isNotEmpty
-                  ? _parroquiaController.text
-                  : null,
-            ].where((e) => e != null).join(', '),
-          ),
-          _buildResumenItem(
-            'Dirección:',
-            _destinatarioDireccionController.text,
-          ),
+          // Mostrar ubicación solo si NO es entrega en agencia
+          if (_tipoEntrega != 0) ...[
+            _buildResumenItem(
+              'Ubicación:',
+              [
+                _selectedEstado?['nombre'],
+                _selectedMunicipio?['nombre'],
+                _parroquiaController.text.isNotEmpty
+                    ? _parroquiaController.text
+                    : null,
+              ].where((e) => e != null).join(', '),
+            ),
+            _buildResumenItem(
+              'Dirección:',
+              _destinatarioDireccionController.text,
+            ),
+          ],
           _buildResumenItem('Teléfono:', _destinatarioTelefonoController.text),
           _buildResumenItem('Email:', _destinatarioEmailController.text),
           _buildResumenItem(
@@ -914,7 +935,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         onChanged: (val) {
                           setState(() {
                             _tipoEntrega = val as int;
-                            // No limpiar agencia si se selecciona entrega en agencia
+                            // Limpiar campos de ubicación si se cambia a agencia
+                            _selectedEstado = null;
+                            _selectedMunicipio = null;
+                            _parroquiaController.clear();
+                            _destinatarioDireccionController.clear();
+                            print(
+                              'Cambiado a Entrega en Agencia: $_tipoEntrega',
+                            );
                           });
                         },
                         title: const Text('Entrega en Agencia'),
@@ -928,6 +956,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                             _tipoEntrega = val as int;
                             // Limpiar agencia seleccionada si se cambia a domicilio
                             _selectedAgencia = null;
+                            print(
+                              'Cambiado a Entrega en Domicilio: $_tipoEntrega',
+                            );
                           });
                         },
                         title: const Text('Entrega en Domicilio'),
@@ -945,7 +976,14 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                           onChanged: (val) {
                             setState(() {
                               _tipoEntrega = val as int;
-                              // No limpiar agencia si se selecciona entrega en agencia
+                              // Limpiar campos de ubicación si se cambia a agencia
+                              _selectedEstado = null;
+                              _selectedMunicipio = null;
+                              _parroquiaController.clear();
+                              _destinatarioDireccionController.clear();
+                              print(
+                                'Cambiado a Entrega en Agencia: $_tipoEntrega',
+                              );
                             });
                           },
                           title: const Text('Entrega en Agencia'),
@@ -961,6 +999,9 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                               _tipoEntrega = val as int;
                               // Limpiar agencia seleccionada si se cambia a domicilio
                               _selectedAgencia = null;
+                              print(
+                                'Cambiado a Entrega en Domicilio: $_tipoEntrega',
+                              );
                             });
                           },
                           title: const Text('Entrega en Domicilio'),
@@ -1210,20 +1251,30 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       "destinatario_apellido": _destinatarioApellidoController.text,
       "destinatario_telefono": _destinatarioTelefonoController.text,
       "destinatario_email": _destinatarioEmailController.text,
-      "destinatario_direccion": _destinatarioDireccionController.text,
-      "destinatario_estado": _selectedEstado?['nombre'],
-      "destinatario_municipio": _selectedMunicipio?['nombre'],
-      "destinatario_parroquia": _parroquiaController.text,
-      "destinatario_parroquia_id": 8, // ID fijo como solicitaste
       "tipo_entrega": _tipoEntrega,
       "resguardo": _resguardo,
       "contenido": _destinatarioContenidoController.text,
-      // Información de la agencia seleccionada (si aplica)
+
+      // Información de ubicación (solo si NO es entrega en agencia)
+      if (_tipoEntrega != 0) ...{
+        "destinatario_direccion": _destinatarioDireccionController.text,
+        "destinatario_estado": _selectedEstado?['nombre'],
+        "destinatario_municipio": _selectedMunicipio?['nombre'],
+        "destinatario_parroquia": _parroquiaController.text,
+        "destinatario_parroquia_id": 8, // ID fijo como solicitaste
+      },
+
+      // Información de la agencia seleccionada (si es entrega en agencia)
       if (_tipoEntrega == 0 && _selectedAgencia != null) ...{
         "agencia_entrega_id": _selectedAgencia['id'],
         "agencia_entrega_nombre": _selectedAgencia['nombre'],
         "agencia_entrega_direccion": _selectedAgencia['direccion'],
         "agencia_entrega_codigo": _selectedAgencia['codigo'],
+        // Para entrega en agencia, usar los datos de la agencia como ubicación
+        "destinatario_direccion": _selectedAgencia['direccion'],
+        "destinatario_estado": "",
+        "destinatario_municipio": "",
+        "destinatario_parroquia": "",
       },
     };
 
