@@ -563,8 +563,8 @@ class _HomePageState extends State<HomePage>
           crossAxisCount: 2, // 2 columnas para más espacio
           crossAxisSpacing: 16, // Mayor separación horizontal
           mainAxisSpacing: 16, // Mayor separación vertical
-          childAspectRatio:
-              screenWidth < 360 ? 1.0 : 1.1, // Más altura para texto completo
+          childAspectRatio: //1.2,
+              screenWidth < 360 ? 1.0 : 1.3, // Más altura para texto completo
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           children: optionCards,
         ),
@@ -686,9 +686,9 @@ class _HomeOptionCard extends StatelessWidget {
                     fontSize: fontSize,
                     fontWeight: isDesktop ? FontWeight.w700 : FontWeight.w600,
                     height:
-                        1.1, // Altura de línea compacta para aprovechar espacio
+                        0.9, // Altura de línea compacta para aprovechar espacio
                   ),
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
