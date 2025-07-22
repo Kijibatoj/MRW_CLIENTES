@@ -98,6 +98,8 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
   @override
   Widget build(BuildContext context) {
     final spacing = ResponsiveUtils.getResponsiveSpacing(context);
+    final isDesktop = ResponsiveUtils.isDesktop(context);
+    final isMobile = ResponsiveUtils.isMobile(context);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -107,19 +109,22 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
           children: [
             _buildBackgroundDecorations(),
             SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
+              child: ResponsiveUtils.responsiveCenter(
+                context: context,
+                padding: EdgeInsets.all(isMobile ? 16.0 : 24.0),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 550),
+                  constraints: BoxConstraints(
+                    maxWidth: ResponsiveUtils.getResponsiveFormWidth(context),
+                  ),
                   child: Center(
                     child: SingleChildScrollView(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildHeader(),
+                          _buildHeader(isDesktop, isMobile),
                           SizedBox(height: spacing * 2),
-                          _buildForm(),
+                          _buildForm(isDesktop, isMobile),
                           SizedBox(height: spacing * 2),
                           _buildBottomNavigation(),
                         ],
@@ -135,45 +140,42 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(bool isDesktop, bool isMobile) {
     return Column(
       children: [
         Center(
           child: Image.asset(
             'assets/MRWLOGO.png',
-            width: 120,
-            height: 120,
+            width: isDesktop ? 160 : (isMobile ? 120 : 140),
+            height: isDesktop ? 160 : (isMobile ? 120 : 140),
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
+        SizedBox(height: isDesktop ? 30 : 20),
+        Text(
           'Verificar Código',
           style: TextStyle(
-            fontSize: 28,
+            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 28),
             fontWeight: FontWeight.bold,
             color: Color(0xFF413d60),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isDesktop ? 15 : 10),
         Text(
-          'Ingresa el código enviado a: $_email',
+          'Ingresa el código que enviamos a tu correo',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'El código es válido por 15 minutos',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: Colors.orange),
+          style: TextStyle(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+            color: Colors.grey,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildForm() {
+  Widget _buildForm(bool isDesktop, bool isMobile) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isDesktop ? 32 : (isMobile ? 24 : 28)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -192,11 +194,12 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
           children: [
             TextFormField(
               controller: _codeController,
-              keyboardType: TextInputType.text,
-              textCapitalization: TextCapitalization.characters,
+              keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Código de Recuperación',
-                hintText: 'Ingresa el código de 6 caracteres',
+                labelText: 'Código de Verificación',
+                labelStyle: TextStyle(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                ),
                 prefixIcon: const Icon(Icons.security, color: Colors.red),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -210,30 +213,37 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
                   borderRadius: BorderRadius.circular(10),
                   borderSide: const BorderSide(color: Colors.red, width: 2),
                 ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 20 : 16,
+                  vertical: isDesktop ? 18 : 16,
+                ),
               ),
               validator: (value) {
                 if (value?.isEmpty ?? true) {
-                  return 'Ingresa el código de recuperación';
+                  return 'Ingresa el código de verificación';
                 }
-                if (value!.length < 6) {
-                  return 'El código debe tener 6 caracteres';
+                if (value!.length != 6) {
+                  return 'El código debe tener 6 dígitos';
                 }
                 return null;
               },
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: isDesktop ? 28 : 24),
             ElevatedButton(
               onPressed: _isLoading ? null : _verifyCode,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF413d60),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(
+                  vertical: isDesktop ? 20 : 16,
+                  horizontal: isDesktop ? 24 : 16,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               child:
                   _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
@@ -243,9 +253,15 @@ class _VerifyResetCodePageState extends State<VerifyResetCodePage> {
                           ),
                         ),
                       )
-                      : const Text(
+                      : Text(
                         'Verificar Código',
-                        style: TextStyle(fontSize: 16, color: Colors.white),
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            16,
+                          ),
+                          color: Colors.white,
+                        ),
                       ),
             ),
           ],

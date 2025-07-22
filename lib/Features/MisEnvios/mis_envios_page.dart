@@ -149,11 +149,15 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
         setState(() {
           _isLoading = false;
         });
+        // No mostrar error 500, mostrar mensaje informativo
         if (mounted) {
-          AlertService.showError(
+          AlertService.showInfo(
             context,
-            message: 'Error al cargar envíos: ${response.statusCode}',
-            title: 'Error del Servidor',
+            message:
+                _tipoEnvio == 'precargados'
+                    ? 'No tienes envíos precargados en los últimos meses'
+                    : 'No tienes envíos realizados en los últimos meses',
+            title: 'Información',
           );
         }
       }
@@ -162,10 +166,13 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
         _isLoading = false;
       });
       if (mounted) {
-        AlertService.showError(
+        AlertService.showInfo(
           context,
-          message: 'Error de conexión. Verifica tu internet.',
-          title: 'Sin Conexión',
+          message:
+              _tipoEnvio == 'precargados'
+                  ? 'No tienes envíos precargados en los últimos meses'
+                  : 'No tienes envíos realizados en los últimos meses',
+          title: 'Información',
         );
       }
     }
@@ -525,8 +532,13 @@ class _MisEnviosPageState extends State<MisEnviosPage> {
                             const SizedBox(height: 16),
                             Text(
                               _tipoEnvio == 'precargados'
-                                  ? 'No hay envíos precargados para mostrar'
-                                  : 'No hay envíos realizados para mostrar',
+                                  ? 'No tienes envíos precargados en los últimos meses'
+                                  : 'No tienes envíos realizados en los últimos meses',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey[600],
+                              ),
                             ),
                           ],
                         ),

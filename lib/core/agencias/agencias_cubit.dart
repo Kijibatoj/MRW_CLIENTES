@@ -186,7 +186,11 @@ class AgenciasCubit extends Cubit<AgenciasState> {
     }
 
     return agencias.where((agencia) {
-      final agenciaEstado = (agencia['estado'] ?? '').toString().toLowerCase();
+      // Intentar diferentes campos para el estado
+      final agenciaEstado =
+          (agencia['estado'] ?? agencia['Estado'] ?? '')
+              .toString()
+              .toLowerCase();
       return agenciaEstado == estado.toLowerCase();
     }).toList();
   }
@@ -196,14 +200,16 @@ class AgenciasCubit extends Cubit<AgenciasState> {
 
     final Set<String> estados = {};
     for (final agencia in _allAgencias) {
-      final estado = (agencia['estado'] ?? '').toString().trim();
-      if (estado.isNotEmpty) {
+      // Intentar diferentes campos para el estado
+      final estado =
+          (agencia['estado'] ?? agencia['Estado'] ?? '').toString().trim();
+      if (estado.isNotEmpty && estado.toLowerCase() != 'null') {
         estados.add(estado);
       }
     }
 
     final List<String> sortedEstados = estados.toList();
-    sortedEstados.sort();
+    sortedEstados.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return sortedEstados;
   }
 

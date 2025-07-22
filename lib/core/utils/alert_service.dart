@@ -427,9 +427,9 @@ class _ModernAlertState extends State<_ModernAlert>
                               ],
                               Text(
                                 widget.message,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF666666),
+                                  color: const Color(0xFF666666),
                                   height: 1.3,
                                 ),
                               ),
@@ -521,9 +521,9 @@ class _ModernAlertState extends State<_ModernAlert>
                   // Message
                   Text(
                     widget.message,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Color(0xFF666666),
+                      color: const Color(0xFF666666),
                       height: 1.4,
                     ),
                     textAlign: TextAlign.center,

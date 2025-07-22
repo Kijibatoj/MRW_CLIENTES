@@ -305,32 +305,7 @@ class _HomePageState extends State<HomePage>
               );
             },
           ),
-          // Wave inferior animada (invertida, siempre visible)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: AnimatedBuilder(
-              animation: _waveController!,
-              builder: (context, child) {
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.rotationX(3.14159),
-                  child: ClipPath(
-                    clipper: AnimatedWaveClipper(_waveController!.value),
-                    child: Container(
-                      height: MediaQuery.of(context).size.height * 0.22,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Color(0xFF413D60), Color(0xFF534E7D)],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+
           // Logo MRW centrado sobre la wave superior
           Positioned(
             top: MediaQuery.of(context).size.height * 0.06,
@@ -361,25 +336,45 @@ class _HomePageState extends State<HomePage>
               padding: EdgeInsets.only(
                 left: padding.left,
                 right: padding.right,
-                top: isMobile ? 50 : padding.top,
-                bottom: padding.bottom,
+                top:
+                    isMobile
+                        ? 50
+                        : (ResponsiveUtils.isDesktop(context)
+                            ? 40
+                            : padding.top),
+                bottom: 20, // Reducido ya que no hay wave inferior
               ),
               child: Center(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
+                  mainAxisAlignment:
+                      MainAxisAlignment.start, // Centrado vertical optimizado
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    SizedBox(height: isMobile ? 30 : 24),
+                    SizedBox(
+                      height:
+                          isMobile
+                              ? 100 // Aumentado para mover el texto más abajo
+                              : (ResponsiveUtils.isDesktop(context) ? 40 : 30),
+                    ),
                     Text(
                       'Bienvenido a MRW',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         color: mainBlue,
                         fontWeight: FontWeight.bold,
-                        fontSize: isMobile ? 20 : 32, // más pequeño en móvil
+                        fontSize:
+                            ResponsiveUtils.isDesktop(context)
+                                ? ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  36,
+                                )
+                                : (isMobile ? 20 : 32),
                       ),
                     ),
                     if (_userName != null && _userName!.isNotEmpty) ...[
+                      SizedBox(
+                        height: ResponsiveUtils.isDesktop(context) ? 8 : 4,
+                      ),
                       Text(
                         _userName!,
                         textAlign: TextAlign.center,
@@ -388,13 +383,27 @@ class _HomePageState extends State<HomePage>
                         ).textTheme.displayLarge?.copyWith(
                           color: mainRed,
                           fontWeight: FontWeight.bold,
-                          fontSize: isMobile ? 16 : 26, // más pequeño en móvil
+                          fontSize:
+                              ResponsiveUtils.isDesktop(context)
+                                  ? ResponsiveUtils.getResponsiveFontSize(
+                                    context,
+                                    28,
+                                  )
+                                  : (isMobile ? 16 : 26),
                         ),
                       ),
                     ],
-                    SizedBox(height: isMobile ? 16 : 24),
+                    SizedBox(
+                      height:
+                          ResponsiveUtils.isDesktop(context)
+                              ? 32
+                              : (isMobile
+                                  ? 28
+                                  : 30), // Restaurado a valores apropiados
+                    ),
                     // Menú responsive
-                    Flexible(
+                    Expanded(
+                      // Cambio a Expanded para usar todo el espacio disponible
                       child: _buildResponsiveMenu(
                         context,
                         spacing,
@@ -421,7 +430,7 @@ class _HomePageState extends State<HomePage>
     final optionCards = [
       _HomeOptionCard(
         icon: Icons.local_shipping,
-        label: 'Crear Envío',
+        label: 'Pre Cargar Envío',
         color: mainRed,
         textColor: mainBlue,
         onTap: () {
@@ -448,7 +457,7 @@ class _HomePageState extends State<HomePage>
       ),
       _HomeOptionCard(
         icon: Icons.send,
-        label: 'Envios precargados',
+        label: 'Mis QRs',
         color: mainRed,
         textColor: mainBlue,
         onTap: () {
@@ -496,100 +505,69 @@ class _HomePageState extends State<HomePage>
     ];
 
     final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final isExtraLargeDesktop = ResponsiveUtils.isExtraLargeDesktop(context);
+    final isLargeDesktop = ResponsiveUtils.isLargeDesktop(context);
+    final isDesktop = ResponsiveUtils.isDesktop(context);
+    final isTablet = ResponsiveUtils.isTablet(context);
+    final isMobile = ResponsiveUtils.isMobile(context);
 
-    if (ResponsiveUtils.isDesktop(context)) {
-      // Desktop: Grid 4x2 centrado para mostrar todas las opciones
-      return ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 800),
-        child: GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 4,
-          crossAxisSpacing: spacing * 2,
-          mainAxisSpacing: spacing * 2,
-          childAspectRatio: 1.1,
-          children: optionCards,
+    if (isDesktop) {
+      // Desktop: Grid mejorado que aprovecha mejor el espacio
+      int crossAxisCount = isExtraLargeDesktop ? 4 : (isLargeDesktop ? 4 : 3);
+      double maxWidth = ResponsiveUtils.getHomeGridMaxWidth(context);
+
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: spacing * 2.5,
+            mainAxisSpacing: spacing * 2.5,
+            childAspectRatio: isExtraLargeDesktop ? 1.2 : 1.1,
+            padding: EdgeInsets.symmetric(
+              horizontal: isExtraLargeDesktop ? 32 : 16,
+              vertical: 16,
+            ),
+            children: optionCards,
+          ),
         ),
       );
-    } else if (ResponsiveUtils.isTablet(context)) {
-      // Tablet: scroll horizontal, cuadros medianos
-      return SizedBox(
-        height: 120,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children:
-                optionCards
-                    .map(
-                      (card) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                        child: SizedBox(width: 90, height: 90, child: card),
-                      ),
-                    )
-                    .toList(),
+    } else if (isTablet) {
+      // Tablet: Grid 3x3 más compacto
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 700),
+          child: GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 3,
+            crossAxisSpacing: spacing * 1.5,
+            mainAxisSpacing: spacing * 1.5,
+            childAspectRatio: 1.0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            children: optionCards,
           ),
         ),
       );
     } else {
-      // Móvil: scroll horizontal con cards más grandes, organizadas en filas
-      return Column(
-        children: [
-          // Primera fila con scroll horizontal
-          SizedBox(
-            height: 120,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children:
-                    optionCards
-                        .take(4)
-                        .map(
-                          (card) => Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6.0,
-                            ),
-                            child: SizedBox(
-                              width: 110,
-                              height: 120,
-                              child: card,
-                            ),
-                          ),
-                        )
-                        .toList(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 15),
-          // Segunda fila con scroll horizontal
-          SizedBox(
-            height: 120,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children:
-                    optionCards
-                        .skip(4)
-                        .map(
-                          (card) => Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6.0,
-                            ),
-                            child: SizedBox(
-                              width: 110,
-                              height: 120,
-                              child: card,
-                            ),
-                          ),
-                        )
-                        .toList(),
-              ),
-            ),
-          ),
-        ],
+      // Móvil: Grilla 2 columnas para texto completo
+      return Container(
+        constraints: BoxConstraints(
+          maxHeight: screenWidth < 360 ? 420 : 460, // Altura ajustada
+        ),
+        child: GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2, // 2 columnas para más espacio
+          crossAxisSpacing: 16, // Mayor separación horizontal
+          mainAxisSpacing: 16, // Mayor separación vertical
+          childAspectRatio:
+              screenWidth < 360 ? 1.0 : 1.1, // Más altura para texto completo
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          children: optionCards,
+        ),
       );
     }
   }
@@ -614,67 +592,105 @@ class _HomeOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
+    final isExtraLargeDesktop = ResponsiveUtils.isExtraLargeDesktop(context);
+    final isLargeDesktop = ResponsiveUtils.isLargeDesktop(context);
     final isDesktop = ResponsiveUtils.isDesktop(context);
     final isTablet = ResponsiveUtils.isTablet(context);
     final isMobile = ResponsiveUtils.isMobile(context);
     final isSmallMobile = screenWidth < 360;
 
-    // Tamaños adaptativos para iconos
+    // Tamaños adaptativos para iconos y texto
     double iconSize;
     double fontSize;
+    EdgeInsets cardMargin;
+    EdgeInsets cardPadding;
+    double borderRadius;
 
-    if (isDesktop) {
+    if (isExtraLargeDesktop) {
+      iconSize = 56.0;
+      fontSize = 18.0;
+      cardMargin = const EdgeInsets.all(6);
+      cardPadding = const EdgeInsets.all(20);
+      borderRadius = 16.0;
+    } else if (isLargeDesktop) {
+      iconSize = 52.0;
+      fontSize = 17.0;
+      cardMargin = const EdgeInsets.all(5);
+      cardPadding = const EdgeInsets.all(18);
+      borderRadius = 14.0;
+    } else if (isDesktop) {
       iconSize = 48.0;
       fontSize = 16.0;
+      cardMargin = const EdgeInsets.all(4);
+      cardPadding = const EdgeInsets.all(16);
+      borderRadius = 12.0;
     } else if (isTablet) {
-      iconSize = 36.0;
-      fontSize = 12.0;
+      iconSize = 40.0;
+      fontSize = 14.0;
+      cardMargin = const EdgeInsets.all(3);
+      cardPadding = const EdgeInsets.all(14);
+      borderRadius = 12.0;
     } else if (isSmallMobile) {
-      iconSize = 32.0;
-      fontSize = 11.0;
+      iconSize = 28.0; // Reducido para dar más espacio al texto
+      fontSize = 13.0; // Texto legible
+      cardMargin = const EdgeInsets.all(4);
+      cardPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 16);
+      borderRadius = 12.0;
     } else {
-      iconSize = 36.0;
-      fontSize = 12.0;
+      iconSize = 32.0; // Reducido para dar más espacio al texto
+      fontSize = 14.0; // Texto legible
+      cardMargin = const EdgeInsets.all(4);
+      cardPadding = const EdgeInsets.symmetric(horizontal: 14, vertical: 18);
+      borderRadius = 12.0;
     }
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: EdgeInsets.symmetric(
-          horizontal: isSmallMobile ? 3 : (isMobile ? 4 : 2),
-          vertical: isSmallMobile ? 3 : (isMobile ? 3 : 2),
-        ),
-        padding: EdgeInsets.all(isSmallMobile ? 8 : (isMobile ? 10 : 12)),
+        margin: cardMargin,
+        padding: cardPadding,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(isSmallMobile ? 8 : 10),
+          borderRadius: BorderRadius.circular(borderRadius),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 3,
-              offset: const Offset(0, 1),
+              color: Colors.black.withOpacity(isDesktop ? 0.08 : 0.05),
+              blurRadius: isDesktop ? 6 : 3,
+              offset: Offset(0, isDesktop ? 2 : 1),
             ),
           ],
-          border: Border.all(color: color.withAlpha(30), width: 1),
+          border: Border.all(
+            color: color.withAlpha(isDesktop ? 40 : 30),
+            width: isDesktop ? 1.5 : 1,
+          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color, size: iconSize),
-            SizedBox(height: isSmallMobile ? 6 : (isMobile ? 8 : 8)),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isSmallMobile ? 4 : (isMobile ? 6 : 8),
-              ),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w600,
+            SizedBox(
+              height:
+                  isDesktop ? 12 : 8, // Reducido para dar más espacio al texto
+            ),
+            Expanded(
+              // Cambio de Flexible a Expanded para mejor distribución
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 8 : 8, // Padding consistente
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: fontSize,
+                    fontWeight: isDesktop ? FontWeight.w700 : FontWeight.w600,
+                    height:
+                        1.1, // Altura de línea compacta para aprovechar espacio
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],

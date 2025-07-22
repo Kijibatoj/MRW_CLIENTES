@@ -206,7 +206,12 @@ class _EnviosPageState extends State<EnviosPage> {
             child: BlocConsumer<EnviosCubit, EnviosState>(
               listener: (context, state) {
                 if (state is EnviosError) {
-                  AlertService.showError(context, message: state.message);
+                  AlertService.showInfo(
+                    context,
+                    title: 'Información',
+                    message:
+                        'No tienes envíos registrados en los últimos meses',
+                  );
                 }
               },
               builder: (context, state) {

@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:async';
 import '../../core/utils/alert_service.dart';
+import '../../core/utils/responsive_utils.dart';
 
 class OTPVerificationPage extends StatefulWidget {
   final String email;
@@ -286,13 +287,18 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
             SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16.0),
-                child: Center(
+                child: ResponsiveUtils.responsiveCenter(
+                  context: context,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
+                    constraints: BoxConstraints(
+                      maxWidth: ResponsiveUtils.getResponsiveFormWidth(context),
+                    ),
                     child: Builder(
                       builder: (context) {
                         final isKeyboardOpen =
                             MediaQuery.of(context).viewInsets.bottom > 0;
+                        final isDesktop = ResponsiveUtils.isDesktop(context);
+                        final isMobile = ResponsiveUtils.isMobile(context);
 
                         return Column(
                           mainAxisSize: MainAxisSize.min,
@@ -302,45 +308,77 @@ class _OTPVerificationPageState extends State<OTPVerificationPage> {
                             if (!isKeyboardOpen)
                               SizedBox(
                                 height:
-                                    MediaQuery.of(context).size.height * 0.1,
+                                    MediaQuery.of(context).size.height *
+                                    (isDesktop ? 0.05 : 0.1),
                               ),
 
                             // Logo - smaller when keyboard is open
                             Image.asset(
                               'assets/MRWLOGO.png',
-                              width: isKeyboardOpen ? 80 : 120,
-                              height: isKeyboardOpen ? 80 : 120,
+                              width:
+                                  isKeyboardOpen
+                                      ? (isMobile ? 80 : 100)
+                                      : (isDesktop
+                                          ? 160
+                                          : (isMobile ? 120 : 140)),
+                              height:
+                                  isKeyboardOpen
+                                      ? (isMobile ? 80 : 100)
+                                      : (isDesktop
+                                          ? 160
+                                          : (isMobile ? 120 : 140)),
                               fit: BoxFit.contain,
                             ),
-                            SizedBox(height: isKeyboardOpen ? 10 : 20),
+                            SizedBox(
+                              height:
+                                  isKeyboardOpen ? 10 : (isDesktop ? 30 : 20),
+                            ),
 
                             // Título
                             Text(
                               'Verificación de Correo',
                               style: TextStyle(
-                                fontSize: isKeyboardOpen ? 24 : 28,
+                                fontSize:
+                                    isKeyboardOpen
+                                        ? ResponsiveUtils.getResponsiveFontSize(
+                                          context,
+                                          24,
+                                        )
+                                        : ResponsiveUtils.getResponsiveFontSize(
+                                          context,
+                                          28,
+                                        ),
                                 fontWeight: FontWeight.bold,
                                 color: mainColor,
                               ),
                             ),
-                            SizedBox(height: isKeyboardOpen ? 5 : 10),
+                            SizedBox(
+                              height:
+                                  isKeyboardOpen ? 5 : (isDesktop ? 15 : 10),
+                            ),
 
                             // Subtítulo
                             Text(
                               'Hemos enviado un código de verificación a:',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  16,
+                                ),
                                 color: Colors.grey[600],
                               ),
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 5),
+                            SizedBox(height: isDesktop ? 8 : 5),
 
                             // Email
                             Text(
                               widget.email,
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  16,
+                                ),
                                 fontWeight: FontWeight.bold,
                                 color: mainColor,
                               ),

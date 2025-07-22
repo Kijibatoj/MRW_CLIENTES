@@ -9,7 +9,6 @@ import 'Features/Onboarding/otp_verification_page.dart';
 import 'Features/Home/home_page.dart';
 import 'Features/Envios/form_envios.dart';
 import 'Features/tracking.dart';
-import 'core/utils/responsive_utils.dart';
 import 'Features/Onboarding/map_picker_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'Features/MisEnvios/mis_envios_page.dart';
@@ -86,23 +85,8 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          scaffoldBackgroundColor: const Color(0xFF303054),
-          textTheme: TextTheme(
-            displayLarge: TextStyle(
-              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 32),
-              fontWeight: FontWeight.bold,
-            ),
-            displayMedium: TextStyle(
-              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
-              fontWeight: FontWeight.bold,
-            ),
-            bodyLarge: TextStyle(
-              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-            ),
-            bodyMedium: TextStyle(
-              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-            ),
-          ),
+          scaffoldBackgroundColor: Colors.white,
+          useMaterial3: true,
         ),
         localizationsDelegates: [
           GlobalMaterialLocalizations.delegate,
