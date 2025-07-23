@@ -47,6 +47,8 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
   // NUEVAS VARIABLES Y CONTROLADORES PARA EL NUEVO DISEÑO
   bool _resguardo = false;
+  final TextEditingController _valorDeclaradoController =
+      TextEditingController();
 
   final TextEditingController _destinatarioContenidoController =
       TextEditingController();
@@ -260,6 +262,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     _destinatarioEmailController.dispose();
     _destinatarioDireccionController.dispose();
     _destinatarioContenidoController.dispose();
+    _valorDeclaradoController.dispose();
     _parroquiaController.dispose();
     super.dispose();
   }
@@ -483,7 +486,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         _buildDropdownField(
                           value: _destinatarioTipoDoc,
                           hint: 'Tipo Documento*',
-                          items: const ['V', 'E', 'J', 'P'],
+                          items: const ['V', 'E', 'J', 'P', 'G'],
                           onChanged:
                               (value) =>
                                   setState(() => _destinatarioTipoDoc = value),
@@ -505,7 +508,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                           child: _buildDropdownField(
                             value: _destinatarioTipoDoc,
                             hint: 'Tipo Documento*',
-                            items: const ['V', 'E', 'J', 'P'],
+                            items: const ['V', 'E', 'J', 'P', 'G'],
                             onChanged:
                                 (value) => setState(
                                   () => _destinatarioTipoDoc = value,
@@ -718,7 +721,34 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+
+                // Campo de valor declarado (solo si se selecciona resguardo)
+                if (_resguardo)
+                  Column(
+                    children: [
+                      _buildTextFormField(
+                        controller: _valorDeclaradoController,
+                        label: 'Valor Declarado (Bs.)*',
+                        hint: 'Ingrese el valor del artículo a asegurar',
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (_resguardo && (value == null || value.isEmpty)) {
+                            return 'El valor declarado es obligatorio para resguardo';
+                          }
+                          if (_resguardo && value != null && value.isNotEmpty) {
+                            final numValue = double.tryParse(value);
+                            if (numValue == null || numValue <= 0) {
+                              return 'Ingrese un valor válido mayor a 0';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                const SizedBox(height: 4),
               ],
             );
           },
@@ -805,7 +835,13 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             'Contenido:',
             _destinatarioContenidoController.text,
           ),
-          if (_resguardo) _buildResumenItem('Resguardo:', 'Sí'),
+          if (_resguardo) ...[
+            _buildResumenItem('Resguardo:', 'Sí'),
+            _buildResumenItem(
+              'Valor Declarado:',
+              '${_valorDeclaradoController.text} Bs.',
+            ),
+          ],
         ],
       ),
     );
@@ -1254,6 +1290,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       "tipo_entrega": _tipoEntrega,
       "resguardo": _resguardo,
       "contenido": _destinatarioContenidoController.text,
+      if (_resguardo) "valor_declarado": _valorDeclaradoController.text,
 
       // Información de ubicación (solo si NO es entrega en agencia)
       if (_tipoEntrega != 0) ...{

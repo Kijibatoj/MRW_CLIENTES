@@ -387,10 +387,27 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
               TextButton(
                 onPressed: () {
                   Navigator.of(context).pop();
-                  // Navegar directamente al registro en lugar de volver a la pantalla anterior
-                  Navigator.of(context).pushReplacementNamed('/register');
+                  // Verificar si viene del registro para continuar con OTP
+                  final args =
+                      ModalRoute.of(context)?.settings.arguments
+                          as Map<String, dynamic>?;
+                  if (args != null && args['fromRegistration'] == true) {
+                    Navigator.of(context).pushReplacementNamed(
+                      '/otpVerification',
+                      arguments: {
+                        'email': args['email'],
+                        'userName': args['userName'],
+                      },
+                    );
+                  } else {
+                    Navigator.of(context).pushReplacementNamed('/register');
+                  }
                 },
-                child: const Text('Continuar al Registro'),
+                child: Text(
+                  ModalRoute.of(context)?.settings.arguments != null
+                      ? 'Continuar con Verificación'
+                      : 'Continuar al Registro',
+                ),
               ),
             ],
           ),

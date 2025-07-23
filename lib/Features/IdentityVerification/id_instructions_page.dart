@@ -130,12 +130,17 @@ class IdInstructionsPage extends StatelessWidget {
                             ),
                           ),
                           onPressed: () {
+                            // Obtener argumentos si vienen del registro
+                            final args =
+                                ModalRoute.of(context)?.settings.arguments
+                                    as Map<String, dynamic>?;
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder:
                                     (context) =>
                                         const VenezuelanIdCapturePage(),
+                                settings: RouteSettings(arguments: args),
                               ),
                             );
                           },

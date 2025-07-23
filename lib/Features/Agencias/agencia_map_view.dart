@@ -430,26 +430,25 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                         ),
                       ],
                     ),
-                  if (_durationText != null) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: isDesktop ? 16 : 14,
-                          color: Colors.grey[600],
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule,
+                        size: isDesktop ? 16 : 14,
+                        color: Colors.grey[600],
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Tiempo de entrega: 24 a 72 horas',
+                        style: TextStyle(
+                          fontSize: isDesktop ? 14 : 13,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Tiempo estimado: $_durationText',
-                          style: TextStyle(
-                            fontSize: isDesktop ? 14 : 13,
-                            color: Colors.grey[700],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                   if (_loadingRoute) ...[
                     const SizedBox(height: 8),
                     Row(
@@ -578,14 +577,14 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                     markers: [
                       Marker(
                         point: _agenciaLocation!,
-                        width: 60,
-                        height: 60,
+                        width: 70,
+                        height: 70,
                         alignment: Alignment.center,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.red,
+                            color: Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
+                            border: Border.all(color: Colors.red, width: 3),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withAlpha(76),
@@ -594,10 +593,14 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                               ),
                             ],
                           ),
-                          child: const Icon(
-                            Icons.store,
-                            color: Colors.white,
-                            size: 24,
+                          child: ClipOval(
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              child: Image.asset(
+                                'assets/MRWLOGO.png',
+                                fit: BoxFit.contain,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -674,7 +677,12 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
     bool isDesktop,
   ) {
     return Container(
-      padding: EdgeInsets.all(cardPadding),
+      padding: EdgeInsets.fromLTRB(
+        cardPadding,
+        cardPadding,
+        cardPadding,
+        cardPadding + MediaQuery.of(context).padding.bottom,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -719,15 +727,6 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
                 _fitBothLocations,
                 isDesktop,
               ),
-              const SizedBox(height: 8),
-              _buildButton(
-                'Recalcular Ruta',
-                Icons.refresh,
-                Colors.blue,
-                _loadingRoute ? null : _getRealRoute,
-                isDesktop,
-                isLoading: _loadingRoute,
-              ),
             ],
             const SizedBox(height: 16),
             _buildButton(
@@ -770,29 +769,12 @@ class _AgenciaMapViewState extends State<AgenciaMapView> {
             ),
             if (_currentLocation != null && _agenciaLocation != null) ...[
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildButton(
-                      'Ver Ruta Completa',
-                      Icons.zoom_out_map,
-                      Colors.green,
-                      _fitBothLocations,
-                      isDesktop,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildButton(
-                      'Recalcular',
-                      Icons.refresh,
-                      Colors.blue,
-                      _loadingRoute ? null : _getRealRoute,
-                      isDesktop,
-                      isLoading: _loadingRoute,
-                    ),
-                  ),
-                ],
+              _buildButton(
+                'Ver Ruta Completa',
+                Icons.zoom_out_map,
+                Colors.green,
+                _fitBothLocations,
+                isDesktop,
               ),
             ],
             const SizedBox(height: 12),

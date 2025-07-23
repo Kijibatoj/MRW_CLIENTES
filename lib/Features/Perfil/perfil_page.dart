@@ -7,6 +7,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
+import 'configuracion_page.dart';
 
 class PerfilPage extends StatefulWidget {
   const PerfilPage({Key? key}) : super(key: key);
@@ -306,7 +307,13 @@ class _PerfilPageState extends State<PerfilPage> {
                     _buildActionOption(
                       icon: Icons.settings,
                       title: 'Configuración',
-                      onTap: _showChangeEmailDialog,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const ConfiguracionPage(),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     _buildActionOption(

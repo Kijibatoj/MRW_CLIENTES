@@ -25,12 +25,14 @@ class _RegisterPageState extends State<RegisterPage> {
   final _lastnameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _addressController = TextEditingController();
   final _documentController = TextEditingController();
   final _phoneController = TextEditingController();
   final _birthdateController = TextEditingController();
   final _genderController = TextEditingController();
   final _docTypeController = TextEditingController(text: 'V');
+  String _tipoUsuario = 'natural'; // 'natural' o 'empresa'
   bool _obscurePassword = true;
   final Debouncer<String> _addressDebouncer = Debouncer<String>(
     const Duration(milliseconds: 500),
@@ -67,6 +69,17 @@ class _RegisterPageState extends State<RegisterPage> {
     });
   }
 
+  static String _capitalizeWords(String input) {
+    if (input.isEmpty) return input;
+    return input
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return word;
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -75,6 +88,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _lastnameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _addressController.dispose();
     _documentController.dispose();
     _phoneController.dispose();
@@ -108,61 +122,97 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _openMapPicker() async {
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      permission = await Geolocator.requestPermission();
+    try {
+      // Mostrar indicador de carga
+      AlertService.showInfo(
+        context,
+        title: 'Obteniendo Ubicación',
+        message: 'Por favor espera mientras obtenemos tu ubicación actual...',
+      );
+
+      LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        if (!mounted) return;
-        AlertService.showError(
-          context,
-          message: 'Permiso de ubicación denegado.',
-          title: 'Error de Permisos',
-        );
-        return;
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          if (!mounted) return;
+          AlertService.hideCurrentAlert();
+          AlertService.showError(
+            context,
+            message:
+                'Se requiere permiso de ubicación para usar esta función. Por favor habilítalo en configuración.',
+            title: 'Permiso de Ubicación Requerido',
+          );
+          return;
+        }
       }
-    }
-    Position position = await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
-    if (!mounted) return;
-    LatLng initialPosition = LatLng(position.latitude, position.longitude);
-    final picked =
-        await Navigator.pushNamed(
-              context,
-              '/mapPicker',
-              arguments: {'initialPosition': initialPosition},
-            )
-            as LatLng?;
-    if (picked != null) {
-      if (mounted) {
-        setState(() {});
-      }
-      final url =
-          "https://nominatim.openstreetmap.org/reverse?lat=${picked.latitude}&lon=${picked.longitude}&format=json";
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {"User-Agent": "FlutterApp/1.0"},
+
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 15),
       );
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+
+      // Ocultar indicador de carga
+      AlertService.hideCurrentAlert();
+      if (!mounted) return;
+      LatLng initialPosition = LatLng(position.latitude, position.longitude);
+      final picked =
+          await Navigator.pushNamed(
+                context,
+                '/mapPicker',
+                arguments: {'initialPosition': initialPosition},
+              )
+              as LatLng?;
+      if (picked != null) {
         if (mounted) {
-          setState(() {
-            _addressController.text =
-                data['display_name'] ??
-                "${picked.latitude}, ${picked.longitude}";
-            _addressSuggestions = [];
-          });
+          setState(() {});
         }
-      } else {
-        if (mounted) {
-          setState(() {
-            _addressController.text = "${picked.latitude}, ${picked.longitude}";
-            _addressSuggestions = [];
-          });
+        final url =
+            "https://nominatim.openstreetmap.org/reverse?lat=${picked.latitude}&lon=${picked.longitude}&format=json";
+        final response = await http.get(
+          Uri.parse(url),
+          headers: {"User-Agent": "FlutterApp/1.0"},
+        );
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          if (mounted) {
+            setState(() {
+              _addressController.text =
+                  data['display_name'] ??
+                  "${picked.latitude}, ${picked.longitude}";
+              _addressSuggestions = [];
+            });
+          }
+        } else {
+          if (mounted) {
+            setState(() {
+              _addressController.text =
+                  "${picked.latitude}, ${picked.longitude}";
+              _addressSuggestions = [];
+            });
+          }
         }
       }
+    } catch (e) {
+      // Ocultar indicador de carga en caso de error
+      AlertService.hideCurrentAlert();
+
+      if (!mounted) return;
+
+      String errorMessage = 'No se pudo obtener la ubicación actual.';
+      if (e.toString().contains('timeout')) {
+        errorMessage = 'Tiempo de espera agotado. Verifica tu conexión GPS.';
+      } else if (e.toString().contains('disabled')) {
+        errorMessage =
+            'El GPS está desactivado. Por favor actívalo e intenta nuevamente.';
+      }
+
+      AlertService.showError(
+        context,
+        message: errorMessage,
+        title: 'Error de Ubicación',
+      );
     }
   }
 
@@ -223,11 +273,11 @@ class _RegisterPageState extends State<RegisterPage> {
       if (birthdate.isEmpty) {
         birthdate = "1900-01-01"; // Valor por defecto en lugar de string vacío
       } else {
-        // Convertir formato si es necesario (de DD/MM/YYYY a YYYY-MM-DD)
+        // Convertir formato de DD-MM-AAAA a YYYY-MM-DD
         try {
-          if (birthdate.contains('/')) {
-            // Asumir formato DD/MM/YYYY
-            final parts = birthdate.split('/');
+          if (birthdate.contains('-')) {
+            // Formato DD-MM-AAAA
+            final parts = birthdate.split('-');
             if (parts.length == 3) {
               birthdate =
                   '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
@@ -241,15 +291,17 @@ class _RegisterPageState extends State<RegisterPage> {
 
       final userData = {
         'nombre': _nameController.text.trim(),
-        'apellido': _lastnameController.text.trim(),
+        'apellido':
+            _tipoUsuario == 'natural' ? _lastnameController.text.trim() : '',
         'correo': _emailController.text.trim(),
         'contrasena': _passwordController.text,
         'documento':
             '${_docTypeController.text}-${_documentController.text.trim()}',
         'telefono': _phoneController.text.trim(),
-        'genero': _genderController.text,
+        'genero': _tipoUsuario == 'natural' ? _genderController.text : '',
         'fecha_nacimiento': birthdate,
         'direccion': _addressController.text.trim(),
+        'tipo_usuario': _tipoUsuario,
       };
       context.read<RegisterCubit>().registerUser(userData);
     }
@@ -263,16 +315,18 @@ class _RegisterPageState extends State<RegisterPage> {
           AlertService.showSuccess(
             context,
             message:
-                'Registro exitoso. Verifica tu correo electrónico para continuar.',
+                'Registro exitoso. Ahora necesitamos verificar tu identidad.',
             title: 'Registro Completado',
           );
           await _registerUser();
           if (mounted) {
+            // Forzar verificación de identidad en primer registro
             Navigator.of(context).pushReplacementNamed(
-              '/otpVerification',
+              '/id-instructions',
               arguments: {
                 'email': _emailController.text.trim(),
                 'userName': _nameController.text.trim(),
+                'fromRegistration': true,
               },
             );
           }
@@ -355,6 +409,13 @@ class _RegisterPageState extends State<RegisterPage> {
                         phoneController: _phoneController,
                         birthdateController: _birthdateController,
                         genderController: _genderController,
+                        docTypeController: _docTypeController,
+                        tipoUsuario: _tipoUsuario,
+                        onTipoUsuarioChanged: (value) {
+                          setState(() {
+                            _tipoUsuario = value;
+                          });
+                        },
                         onNext: _nextStep,
                       ),
                       _RegisterStep2Form(
@@ -363,6 +424,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         documentController: _documentController,
                         emailController: _emailController,
                         passwordController: _passwordController,
+                        confirmPasswordController: _confirmPasswordController,
                         addressController: _addressController,
                         obscurePassword: _obscurePassword,
                         addressSuggestions: _addressSuggestions,
@@ -379,6 +441,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         openMapPicker: _openMapPicker,
                         submitRegister: () => _submitRegister(context, state),
                         registerState: state,
+                        tipoUsuario: _tipoUsuario,
                       ),
                     ],
                   ),
@@ -539,6 +602,9 @@ class _RegisterStep1Form extends StatelessWidget {
   final TextEditingController phoneController;
   final TextEditingController birthdateController;
   final TextEditingController genderController;
+  final TextEditingController docTypeController;
+  final String tipoUsuario;
+  final Function(String) onTipoUsuarioChanged;
   final VoidCallback onNext;
 
   const _RegisterStep1Form({
@@ -548,6 +614,9 @@ class _RegisterStep1Form extends StatelessWidget {
     required this.phoneController,
     required this.birthdateController,
     required this.genderController,
+    required this.docTypeController,
+    required this.tipoUsuario,
+    required this.onTipoUsuarioChanged,
     required this.onNext,
   });
 
@@ -577,23 +646,130 @@ class _RegisterStep1Form extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildTextFormField(
-                controller: nameController,
-                label: 'Nombre',
-                icon: Icons.person,
-                validator:
-                    (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu nombre' : null,
+              // Selector de tipo de usuario
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.red),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tipo de Usuario',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: mainColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Column(
+                      children: [
+                        Row(
+                          children: [
+                            Radio<String>(
+                              value: 'natural',
+                              groupValue: tipoUsuario,
+                              activeColor: Colors.red,
+                              onChanged: (value) {
+                                onTipoUsuarioChanged(value!);
+                                docTypeController.text = 'V';
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Persona Natural',
+                                style: TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Radio<String>(
+                              value: 'empresa',
+                              groupValue: tipoUsuario,
+                              activeColor: Colors.red,
+                              onChanged: (value) {
+                                onTipoUsuarioChanged(value!);
+                                docTypeController.text = 'J';
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Empresa',
+                                style: TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
-                controller: lastnameController,
-                label: 'Apellido',
-                icon: Icons.person_outline,
+                controller: nameController,
+                label: tipoUsuario == 'empresa' ? 'Razón Social' : 'Nombre',
+                icon: Icons.person,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (value) {
+                  // Forzar capitalización manual
+                  if (value.isNotEmpty) {
+                    final capitalizedValue =
+                        _RegisterPageState._capitalizeWords(value);
+                    if (value != capitalizedValue) {
+                      nameController.value = nameController.value.copyWith(
+                        text: capitalizedValue,
+                        selection: TextSelection.collapsed(
+                          offset: capitalizedValue.length,
+                        ),
+                      );
+                    }
+                  }
+                },
                 validator:
                     (value) =>
-                        value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
+                        value?.isEmpty ?? true
+                            ? (tipoUsuario == 'empresa'
+                                ? 'Ingresa la razón social'
+                                : 'Ingresa tu nombre')
+                            : null,
               ),
+              const SizedBox(height: 16),
+              if (tipoUsuario == 'natural')
+                _buildTextFormField(
+                  controller: lastnameController,
+                  label: 'Apellido',
+                  icon: Icons.person_outline,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (value) {
+                    // Forzar capitalización manual
+                    if (value.isNotEmpty) {
+                      final capitalizedValue =
+                          _RegisterPageState._capitalizeWords(value);
+                      if (value != capitalizedValue) {
+                        lastnameController.value = lastnameController.value
+                            .copyWith(
+                              text: capitalizedValue,
+                              selection: TextSelection.collapsed(
+                                offset: capitalizedValue.length,
+                              ),
+                            );
+                      }
+                    }
+                  },
+                  validator:
+                      (value) =>
+                          value?.isEmpty ?? true ? 'Ingresa tu apellido' : null,
+                ),
+              if (tipoUsuario == 'natural') const SizedBox(height: 16),
               const SizedBox(height: 16),
               _buildTextFormField(
                 controller: phoneController,
@@ -608,23 +784,52 @@ class _RegisterStep1Form extends StatelessWidget {
               _buildTextFormField(
                 controller: birthdateController,
                 label: 'Fecha de nacimiento',
-                hintText: 'Ejemplo: 1990-12-25',
+                hintText: 'DD-MM-AAAA',
                 icon: Icons.calendar_today,
-                keyboardType: TextInputType.datetime,
+                readOnly: true,
+                onTap: () async {
+                  final DateTime? picked = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.now().subtract(
+                      const Duration(days: 365 * 25),
+                    ), // 25 años atrás
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime.now(),
+                    locale: const Locale('es', 'ES'),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: Theme.of(context).colorScheme.copyWith(
+                            primary: const Color(0xFF413D60),
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    birthdateController.text =
+                        "${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}";
+                  }
+                },
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return null; // Campo opcional
                   }
 
-                  // Validar formato YYYY-MM-DD
-                  final RegExp dateRegex = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+                  // Validar formato DD-MM-AAAA
+                  final RegExp dateRegex = RegExp(r'^\d{2}-\d{2}-\d{4}$');
                   if (!dateRegex.hasMatch(value)) {
-                    return 'Formato: YYYY-MM-DD (ej: 1990-12-25)';
+                    return 'Formato: DD-MM-AAAA';
                   }
 
                   // Validar que sea una fecha válida
                   try {
-                    final date = DateTime.parse(value);
+                    final parts = value.split('-');
+                    final day = int.parse(parts[0]);
+                    final month = int.parse(parts[1]);
+                    final year = int.parse(parts[2]);
+                    final date = DateTime(year, month, day);
                     final now = DateTime.now();
                     final minDate = DateTime(1900, 1, 1);
 
@@ -642,31 +847,35 @@ class _RegisterStep1Form extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value:
-                    genderController.text.isNotEmpty
-                        ? genderController.text
-                        : null,
-                decoration: InputDecoration(
-                  labelText: 'Género',
-                  prefixIcon: Icon(Icons.wc, color: accentColor),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: accentColor),
+              if (tipoUsuario == 'natural')
+                DropdownButtonFormField<String>(
+                  value:
+                      genderController.text.isNotEmpty
+                          ? genderController.text
+                          : null,
+                  decoration: InputDecoration(
+                    labelText: 'Género',
+                    prefixIcon: Icon(Icons.wc, color: accentColor),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide(color: accentColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide(color: accentColor),
+                    ),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: accentColor),
-                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'M', child: Text('Masculino')),
+                    DropdownMenuItem(value: 'F', child: Text('Femenino')),
+                  ],
+                  onChanged: (val) => genderController.text = val ?? '',
+                  validator:
+                      (value) =>
+                          tipoUsuario == 'natural' && value == null
+                              ? 'Selecciona tu género'
+                              : null,
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'M', child: Text('Masculino')),
-                  DropdownMenuItem(value: 'F', child: Text('Femenino')),
-                ],
-                onChanged: (val) => genderController.text = val ?? '',
-                validator:
-                    (value) => value == null ? 'Selecciona tu género' : null,
-              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: onNext,
@@ -701,6 +910,8 @@ class _RegisterStep1Form extends StatelessWidget {
     bool readOnly = false,
     VoidCallback? onTap,
     String? hintText,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    void Function(String)? onChanged,
   }) {
     return TextFormField(
       controller: controller,
@@ -709,6 +920,8 @@ class _RegisterStep1Form extends StatelessWidget {
       maxLines: maxLines,
       readOnly: readOnly,
       onTap: onTap,
+      onChanged: onChanged,
+      textCapitalization: textCapitalization,
       style: const TextStyle(color: Color(0xFF413D60), fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
@@ -749,6 +962,7 @@ class _RegisterStep2Form extends StatelessWidget {
   final TextEditingController documentController;
   final TextEditingController emailController;
   final TextEditingController passwordController;
+  final TextEditingController confirmPasswordController;
   final TextEditingController addressController;
   final bool obscurePassword;
   final List<dynamic> addressSuggestions;
@@ -757,6 +971,7 @@ class _RegisterStep2Form extends StatelessWidget {
   final VoidCallback openMapPicker;
   final VoidCallback submitRegister;
   final RegisterState registerState;
+  final String tipoUsuario;
 
   const _RegisterStep2Form({
     required this.formKey,
@@ -764,6 +979,7 @@ class _RegisterStep2Form extends StatelessWidget {
     required this.documentController,
     required this.emailController,
     required this.passwordController,
+    required this.confirmPasswordController,
     required this.addressController,
     required this.obscurePassword,
     required this.addressSuggestions,
@@ -772,6 +988,7 @@ class _RegisterStep2Form extends StatelessWidget {
     required this.openMapPicker,
     required this.submitRegister,
     required this.registerState,
+    required this.tipoUsuario,
   });
 
   @override
@@ -821,10 +1038,16 @@ class _RegisterStep2Form extends StatelessWidget {
                           vertical: 16,
                         ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'V', child: Text('V')),
-                        DropdownMenuItem(value: 'E', child: Text('E')),
-                      ],
+                      items:
+                          tipoUsuario == 'empresa'
+                              ? const [
+                                DropdownMenuItem(value: 'J', child: Text('J')),
+                                DropdownMenuItem(value: 'G', child: Text('G')),
+                              ]
+                              : const [
+                                DropdownMenuItem(value: 'V', child: Text('V')),
+                                DropdownMenuItem(value: 'E', child: Text('E')),
+                              ],
                       onChanged: (val) => docTypeController.text = val ?? 'V',
                     ),
                   ),
@@ -833,13 +1056,15 @@ class _RegisterStep2Form extends StatelessWidget {
                     flex: 7,
                     child: _buildTextFormField(
                       controller: documentController,
-                      label: 'Documento',
+                      label: tipoUsuario == 'empresa' ? 'RIF' : 'Cédula',
                       icon: Icons.badge,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
                       validator:
                           (value) =>
                               value?.isEmpty ?? true
-                                  ? 'Ingresa tu documento'
+                                  ? (tipoUsuario == 'empresa'
+                                      ? 'Ingresa el RIF'
+                                      : 'Ingresa tu cédula')
                                   : null,
                     ),
                   ),
@@ -851,6 +1076,17 @@ class _RegisterStep2Form extends StatelessWidget {
                 label: 'Correo electrónico',
                 icon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
+                onChanged: (value) {
+                  // Convertir a minúsculas automáticamente
+                  if (value != null && value != value.toLowerCase()) {
+                    emailController.value = emailController.value.copyWith(
+                      text: value.toLowerCase(),
+                      selection: TextSelection.collapsed(
+                        offset: value.toLowerCase().length,
+                      ),
+                    );
+                  }
+                },
                 validator: (value) {
                   if (value?.isEmpty ?? true) return 'Ingresa tu correo';
                   if (!RegExp(
@@ -879,6 +1115,19 @@ class _RegisterStep2Form extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _buildTextFormField(
+                controller: confirmPasswordController,
+                label: 'Confirmar Contraseña',
+                icon: Icons.lock_outline,
+                obscureText: obscurePassword,
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Confirma tu contraseña';
+                  if (value != passwordController.text)
+                    return 'Las contraseñas no coinciden';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildTextFormField(
                 controller: addressController,
                 label: 'Dirección',
                 icon: Icons.location_on,
@@ -887,8 +1136,9 @@ class _RegisterStep2Form extends StatelessWidget {
                     (value) =>
                         value?.isEmpty ?? true ? 'Ingresa tu dirección' : null,
                 suffixIcon: IconButton(
-                  icon: Icon(Icons.map, color: accentColor),
+                  icon: Icon(Icons.my_location, color: accentColor),
                   onPressed: openMapPicker,
+                  tooltip: 'Obtener mi ubicación actual',
                 ),
               ),
               if (addressSuggestions.isNotEmpty)
@@ -966,6 +1216,8 @@ class _RegisterStep2Form extends StatelessWidget {
     bool readOnly = false,
     VoidCallback? onTap,
     String? hintText,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    void Function(String)? onChanged,
   }) {
     return TextFormField(
       controller: controller,
@@ -974,6 +1226,8 @@ class _RegisterStep2Form extends StatelessWidget {
       maxLines: maxLines,
       readOnly: readOnly,
       onTap: onTap,
+      onChanged: onChanged,
+      textCapitalization: textCapitalization,
       style: const TextStyle(color: Color(0xFF413D60), fontSize: 16),
       decoration: InputDecoration(
         labelText: label,
