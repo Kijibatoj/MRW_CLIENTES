@@ -429,7 +429,7 @@ class _HomePageState extends State<HomePage>
   ) {
     final optionCards = [
       _HomeOptionCard(
-        icon: Icons.local_shipping,
+        imagePath: 'assets/IconsHome/pre_cargar1.png',
         label: 'Pre Cargar Envío',
         color: mainRed,
         textColor: mainBlue,
@@ -438,8 +438,9 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.location_on,
+        imagePath: 'assets/IconsHome/tracking1.png',
         label: 'Buscar Tracking',
+        customIconSize: 38.0,
         color: mainRed,
         textColor: mainBlue,
         onTap: () {
@@ -447,7 +448,7 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.inbox_outlined,
+        imagePath: 'assets/IconsHome/mis_envios.png',
         label: 'Mis Envíos',
         color: mainRed,
         textColor: mainBlue,
@@ -456,8 +457,9 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.send,
+        imagePath: 'assets/IconsHome/mis_QR1.png',
         label: 'Mis QRs',
+        customIconSize: 38.0,
         color: mainRed,
         textColor: mainBlue,
         onTap: () {
@@ -467,8 +469,9 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.inbox,
+        imagePath: 'assets/IconsHome/envios.png',
         label: 'Envios realizados',
+        customIconSize: 38.0,
         color: mainRed,
         textColor: mainBlue,
         onTap: () {
@@ -478,7 +481,7 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.store,
+        imagePath: 'assets/IconsHome/agencias.png',
         label: 'Buscar Agencia',
         color: mainRed,
         textColor: mainBlue,
@@ -487,14 +490,14 @@ class _HomePageState extends State<HomePage>
         },
       ),
       _HomeOptionCard(
-        icon: Icons.contact_support,
+        imagePath: 'assets/IconsHome/contactar.png',
         label: 'Contactar MRW',
         color: mainRed,
         textColor: mainBlue,
         onTap: _openWhatsApp,
       ),
       _HomeOptionCard(
-        icon: Icons.person,
+        imagePath: 'assets/IconsHome/usuario.png',
         label: 'Perfil',
         color: mainRed,
         textColor: mainBlue,
@@ -574,14 +577,16 @@ class _HomePageState extends State<HomePage>
 }
 
 class _HomeOptionCard extends StatelessWidget {
-  final IconData icon;
+  final String imagePath;
+  final double? customIconSize;
   final String label;
   final VoidCallback onTap;
   final Color color;
   final Color textColor;
 
   const _HomeOptionCard({
-    required this.icon,
+    required this.imagePath,
+    this.customIconSize,
     required this.label,
     required this.onTap,
     required this.color,
@@ -638,7 +643,7 @@ class _HomeOptionCard extends StatelessWidget {
       borderRadius = 12.0;
     } else {
       iconSize = 32.0; // Reducido para dar más espacio al texto
-      fontSize = 14.0; // Texto legible
+      fontSize = 13.0; // Texto legible
       cardMargin = const EdgeInsets.all(4);
       cardPadding = const EdgeInsets.symmetric(horizontal: 14, vertical: 18);
       borderRadius = 12.0;
@@ -667,7 +672,13 @@ class _HomeOptionCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: iconSize),
+            Image.asset(
+              imagePath, // imagen personalizada
+              width:
+                  customIconSize ??
+                  iconSize, // <-- USA EL TAMAÑO PERSONALIZADO O EL POR DEFECTO
+              height: customIconSize ?? iconSize,
+            ),
             SizedBox(
               height:
                   isDesktop ? 12 : 8, // Reducido para dar más espacio al texto
@@ -686,7 +697,7 @@ class _HomeOptionCard extends StatelessWidget {
                     fontSize: fontSize,
                     fontWeight: isDesktop ? FontWeight.w700 : FontWeight.w600,
                     height:
-                        0.9, // Altura de línea compacta para aprovechar espacio
+                        0.8, // Altura de línea compacta para aprovechar espacio
                   ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
