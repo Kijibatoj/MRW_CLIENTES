@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mrw_app_clientes/presentation/components/molecules/location_selectors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -675,21 +676,13 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
                 // Selectores de ubicación (solo si NO es entrega en agencia)
                 if (_tipoEntrega != 0) ...[
-                  _buildLocationSelectors(),
-                  const SizedBox(height: 16),
-                ],
-
-                // Dirección (solo si NO es entrega en agencia)
-                if (_tipoEntrega != 0) ...[
-                  CustomTextFormField(
-                    controller: _destinatarioDireccionController,
-                    label: 'Dirección*',
-                    validator:
-                        (value) => value!.isEmpty ? 'Campo requerido' : null,
+              
+                  LocationSelectors(
+                    selectedEstado: _selectedEstado,
+                    selectedMunicipio: _selectedMunicipio,
+                    onTapEstado: () => _showLocationSelector('estado'),
+                    onTapMunicipio: () => _showLocationSelector('municipio'),
                   ),
-                  const SizedBox(height: 16),
-                ],
-
                 // Selector de agencia (solo si tipo de entrega es agencia)
                 if (_tipoEntrega == 0) ...[
                   AgenciaSelector(
@@ -911,85 +904,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-    );
-  }
-
-  Widget _buildLocationSelectors() {
-    return Column(
-      children: [
-        InkWell(
-          onTap: () => _showLocationSelector('estado'),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFF413D60)),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _selectedEstado?['nombre'] ?? 'Seleccionar Estado*',
-                  style: TextStyle(
-                    color:
-                        _selectedEstado != null
-                            ? const Color(0xFF413D60)
-                            : Colors.grey[700],
-                    fontSize: 16,
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: Color(0xFF413D60),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 15),
-        if (_selectedEstado != null)
-          InkWell(
-            onTap: () => _showLocationSelector('municipio'),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF413D60)),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _selectedMunicipio?['nombre'] ?? 'Seleccionar Municipio*',
-                    style: TextStyle(
-                      color:
-                          _selectedMunicipio != null
-                              ? const Color(0xFF413D60)
-                              : Colors.grey[700],
-                      fontSize: 16,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: Color(0xFF413D60),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (_selectedMunicipio != null) ...[
-          const SizedBox(height: 15),
-          CustomTextFormField(
-            controller: _parroquiaController,
-            label: 'Parroquia*',
-            hint: 'Escriba la parroquia',
-            validator:
-                (value) => value?.isEmpty ?? true ? 'Campo requerido' : null,
-          ),
-        ],
-      ],
     );
   }
 
