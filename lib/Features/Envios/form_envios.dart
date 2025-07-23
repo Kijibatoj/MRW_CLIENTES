@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mrw_app_clientes/presentation/components/molecules/location_selectors.dart';
+import 'package:mrw_app_clientes/presentation/components/organism/envio_summary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -374,7 +375,42 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                   ),
                   Step(
                     title: const Text('Confirmación'),
-                    content: _buildResumen(),
+                    content: EnvioSummary(
+                      // Datos del Remitente (vienen de las variables de estado)
+                      remitenteNombre: _remitenteNombre,
+                      remitenteDoc: _remitenteDoc,
+                      remitenteCiudad: _remitenteCiudad,
+                      remitenteTelefono: _remitenteTelefono,
+                      remitenteEmail: _remitenteEmail,
+
+                      // Datos del Destinatario (vienen de los controladores de texto)
+                      destinatarioNombre: _destinatarioNombreController.text,
+                      destinatarioDocumento:
+                          '${_destinatarioTipoDoc ?? ''}-${_destinatarioDocController.text}',
+                      destinatarioUbicacion: [
+                        _selectedEstado?['nombre'],
+                        _selectedMunicipio?['nombre'],
+                        _parroquiaController.text,
+                      ].where((e) => e != null && e.isNotEmpty).join(', '),
+                      destinatarioDireccion:
+                          _destinatarioDireccionController.text,
+                      destinatarioTelefono:
+                          _destinatarioTelefonoController.text,
+                      destinatarioEmail: _destinatarioEmailController.text,
+                      tipoEntrega:
+                          _tipoEntrega == 0
+                              ? 'Entrega en Agencia'
+                              : (_tipoEntrega == 1
+                                  ? 'Entrega en Domicilio'
+                                  : 'Entrega en Agencia Plataforma'),
+                      agenciaInfo: _selectedAgencia?['nombre'],
+                      contenido: _destinatarioContenidoController.text,
+                      resguardo: _resguardo,
+                      valorDeclarado:
+                          _resguardo
+                              ? '${_valorDeclaradoController.text} Bs.'
+                              : null,
+                    ),
                     isActive: _currentStep >= 1,
                   ),
                 ],
@@ -676,195 +712,90 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
                 // Selectores de ubicación (solo si NO es entrega en agencia)
                 if (_tipoEntrega != 0) ...[
-              
                   LocationSelectors(
                     selectedEstado: _selectedEstado,
                     selectedMunicipio: _selectedMunicipio,
                     onTapEstado: () => _showLocationSelector('estado'),
                     onTapMunicipio: () => _showLocationSelector('municipio'),
                   ),
-                // Selector de agencia (solo si tipo de entrega es agencia)
-                if (_tipoEntrega == 0) ...[
-                  AgenciaSelector(
-                    selectedAgencia: _selectedAgencia,
-                    onAgenciaSelected: (agencia) {
-                      setState(() {
-                        _selectedAgencia = agencia;
-                      });
-                    },
-                    label: 'Agencia de Entrega*',
-                    hint: 'Buscar agencia por código, nombre o estado',
-                    required: true,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Contenido y resguardo
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextFormField(
-                        controller: _destinatarioContenidoController,
-                        label: 'Declaración de Contenido*',
-                        validator:
-                            (value) =>
-                                value!.isEmpty ? 'Campo requerido' : null,
-                      ),
+                  // Selector de agencia (solo si tipo de entrega es agencia)
+                  if (_tipoEntrega == 0) ...[
+                    AgenciaSelector(
+                      selectedAgencia: _selectedAgencia,
+                      onAgenciaSelected: (agencia) {
+                        setState(() {
+                          _selectedAgencia = agencia;
+                        });
+                      },
+                      label: 'Agencia de Entrega*',
+                      hint: 'Buscar agencia por código, nombre o estado',
+                      required: true,
                     ),
-                    const SizedBox(width: 16),
-                    Column(
-                      children: [
-                        Checkbox(
-                          value: _resguardo,
-                          onChanged:
-                              (val) =>
-                                  setState(() => _resguardo = val ?? false),
-                          activeColor: const Color(0xFF413D60),
-                        ),
-                        const Text('Resguardo'),
-                      ],
-                    ),
+                    const SizedBox(height: 16),
                   ],
-                ),
-                const SizedBox(height: 16),
 
-                // Campo de valor declarado (solo si se selecciona resguardo)
-                if (_resguardo)
-                  Column(
+                  // Contenido y resguardo
+                  Row(
                     children: [
-                      CustomTextFormField(
-                        controller: _valorDeclaradoController,
-                        label: 'Valor Declarado (Bs.)*',
-                        hint: 'Ingrese el valor del artículo a asegurar',
-                        keyboardType: TextInputType.number,
-                        validator: (value) {
-                          if (_resguardo && (value == null || value.isEmpty)) {
-                            return 'El valor declarado es obligatorio para resguardo';
-                          }
-                          if (_resguardo && value != null && value.isNotEmpty) {
-                            final numValue = double.tryParse(value);
-                            if (numValue == null || numValue <= 0) {
-                              return 'Ingrese un valor válido mayor a 0';
-                            }
-                          }
-                          return null;
-                        },
+                      Expanded(
+                        child: CustomTextFormField(
+                          controller: _destinatarioContenidoController,
+                          label: 'Declaración de Contenido*',
+                          validator:
+                              (value) =>
+                                  value!.isEmpty ? 'Campo requerido' : null,
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(width: 16),
+                      Column(
+                        children: [
+                          Checkbox(
+                            value: _resguardo,
+                            onChanged:
+                                (val) =>
+                                    setState(() => _resguardo = val ?? false),
+                            activeColor: const Color(0xFF413D60),
+                          ),
+                          const Text('Resguardo'),
+                        ],
+                      ),
                     ],
                   ),
-                const SizedBox(height: 4),
+                  const SizedBox(height: 16),
+
+                  // Campo de valor declarado (solo si se selecciona resguardo)
+                  if (_resguardo)
+                    Column(
+                      children: [
+                        CustomTextFormField(
+                          controller: _valorDeclaradoController,
+                          label: 'Valor Declarado (Bs.)*',
+                          hint: 'Ingrese el valor del artículo a asegurar',
+                          keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if (_resguardo &&
+                                (value == null || value.isEmpty)) {
+                              return 'El valor declarado es obligatorio para resguardo';
+                            }
+                            if (_resguardo &&
+                                value != null &&
+                                value.isNotEmpty) {
+                              final numValue = double.tryParse(value);
+                              if (numValue == null || numValue <= 0) {
+                                return 'Ingrese un valor válido mayor a 0';
+                              }
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  const SizedBox(height: 4),
+                ],
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResumen() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Remitente',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          _buildResumenItem('Nombre:', _remitenteNombre),
-          _buildResumenItem('Documento:', _remitenteDoc),
-          _buildResumenItem('Ciudad:', _remitenteCiudad),
-          _buildResumenItem('Teléfono:', _remitenteTelefono),
-          _buildResumenItem('Email:', _remitenteEmail),
-
-          const SizedBox(height: 20),
-          Divider(height: 1, color: Colors.grey[400]),
-          const SizedBox(height: 20),
-
-          const Text(
-            'Destinatario',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          _buildResumenItem('Nombre:', _destinatarioNombreController.text),
-          _buildResumenItem(
-            'Documento:',
-            '${_destinatarioTipoDoc ?? ''}-${_destinatarioDocController.text}',
-          ),
-          // Mostrar ubicación solo si NO es entrega en agencia
-          if (_tipoEntrega != 0) ...[
-            _buildResumenItem(
-              'Ubicación:',
-              [
-                _selectedEstado?['nombre'],
-                _selectedMunicipio?['nombre'],
-                _parroquiaController.text.isNotEmpty
-                    ? _parroquiaController.text
-                    : null,
-              ].where((e) => e != null).join(', '),
-            ),
-            _buildResumenItem(
-              'Dirección:',
-              _destinatarioDireccionController.text,
-            ),
-          ],
-          _buildResumenItem('Teléfono:', _destinatarioTelefonoController.text),
-          _buildResumenItem('Email:', _destinatarioEmailController.text),
-          _buildResumenItem(
-            'Tipo de Entrega:',
-            _tipoEntrega == 0
-                ? 'Entrega en Agencia'
-                : _tipoEntrega == 1
-                ? 'Entrega en Domicilio'
-                : 'Entrega en Agencia Plataforma',
-          ),
-          // Mostrar información de la agencia seleccionada si aplica
-          if (_tipoEntrega == 0 && _selectedAgencia != null) ...[
-            _buildResumenItem(
-              'Agencia Seleccionada:',
-              _selectedAgencia['nombre'] ?? 'No especificada',
-            ),
-            if (_selectedAgencia['direccion'] != null)
-              _buildResumenItem(
-                'Dirección de Agencia:',
-                _selectedAgencia['direccion'].toString(),
-              ),
-            if (_selectedAgencia['ciudad'] != null)
-              _buildResumenItem(
-                'Ciudad de Agencia:',
-                _selectedAgencia['ciudad'].toString(),
-              ),
-          ],
-          _buildResumenItem(
-            'Contenido:',
-            _destinatarioContenidoController.text,
-          ),
-          if (_resguardo) ...[
-            _buildResumenItem('Resguardo:', 'Sí'),
-            _buildResumenItem(
-              'Valor Declarado:',
-              '${_valorDeclaradoController.text} Bs.',
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResumenItem(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: RichText(
-        text: TextSpan(
-          style: const TextStyle(color: Colors.black, fontSize: 16),
-          children: [
-            TextSpan(
-              text: '$label ',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            TextSpan(text: value.isNotEmpty ? value : 'No especificado'),
-          ],
         ),
       ),
     );
