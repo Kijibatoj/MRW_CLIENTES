@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mrw_app_clientes/core/utils/responsive_utils.dart';
 
 class HomeOptionCard extends StatelessWidget {
   final String imagePath;
@@ -25,7 +26,6 @@ class HomeOptionCard extends StatelessWidget {
     final isLargeDesktop = ResponsiveUtils.isLargeDesktop(context);
     final isDesktop = ResponsiveUtils.isDesktop(context);
     final isTablet = ResponsiveUtils.isTablet(context);
-    final isMobile = ResponsiveUtils.isMobile(context);
     final isSmallMobile = screenWidth < 360;
 
     // Tamaños adaptativos para iconos y texto

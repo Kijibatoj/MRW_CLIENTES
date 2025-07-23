@@ -7,6 +7,9 @@ import '../../core/utils/responsive_utils.dart';
 import '../Agencias/agencia_selector.dart';
 import 'package:debounce_throttle/debounce_throttle.dart';
 import '../../core/utils/alert_service.dart';
+import 'package:mrw_app_clientes/presentation/components/molecules/custom_text_form_field.dart';
+import 'package:mrw_app_clientes/presentation/components/molecules/custom_dropdown_field.dart';
+import 'package:mrw_app_clientes/presentation/components/molecules/tipo_entrega_selector.dart';
 
 class ConsolidacionEnvioScreen extends StatefulWidget {
   const ConsolidacionEnvioScreen({Key? key}) : super(key: key);
@@ -468,14 +471,23 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTipoEntrega(),
-                const SizedBox(height: 16),
-                Text(
-                  'Datos Destinatario',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.red[700],
-                  ),
+                TipoEntregaSelector(
+                  groupValue: _tipoEntrega,
+                  onChanged: (val) {
+                    setState(() {
+                      _tipoEntrega = val as int;
+                      if (val == 0) {
+                        // Lógica para cuando se selecciona Agencia
+                        _selectedEstado = null;
+                        _selectedMunicipio = null;
+                        _parroquiaController.clear();
+                        _destinatarioDireccionController.clear();
+                      } else {
+                        // Lógica para cuando se selecciona Domicilio
+                        _selectedAgencia = null;
+                      }
+                    });
+                  },
                 ),
                 const SizedBox(height: 16),
 
@@ -483,7 +495,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 isMobile
                     ? Column(
                       children: [
-                        _buildDropdownField(
+                        CustomDropdownFormField(
                           value: _destinatarioTipoDoc,
                           hint: 'Tipo Documento*',
                           items: const ['V', 'E', 'J', 'P', 'G'],
@@ -492,7 +504,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                   setState(() => _destinatarioTipoDoc = value),
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFormField(
+                        CustomTextFormField(
                           controller: _destinatarioDocController,
                           label: 'Cédula / RIF*',
                           hint: 'Ej: 12345678',
@@ -505,7 +517,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     : Row(
                       children: [
                         Expanded(
-                          child: _buildDropdownField(
+                          child: CustomDropdownFormField(
                             value: _destinatarioTipoDoc,
                             hint: 'Tipo Documento*',
                             items: const ['V', 'E', 'J', 'P', 'G'],
@@ -517,7 +529,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: _buildTextFormField(
+                          child: CustomTextFormField(
                             controller: _destinatarioDocController,
                             label: 'Cédula / RIF*',
                             hint: 'Ej: 12345678',
@@ -534,7 +546,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 isMobile
                     ? Column(
                       children: [
-                        _buildTextFormField(
+                        CustomTextFormField(
                           controller: _destinatarioNombreController,
                           label: 'Nombre*',
                           validator:
@@ -542,7 +554,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                   value!.isEmpty ? 'Campo requerido' : null,
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFormField(
+                        CustomTextFormField(
                           controller: _destinatarioApellidoController,
                           label: 'Apellido',
                         ),
@@ -551,7 +563,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     : Row(
                       children: [
                         Expanded(
-                          child: _buildTextFormField(
+                          child: CustomTextFormField(
                             controller: _destinatarioNombreController,
                             label: 'Nombre*',
                             validator:
@@ -561,7 +573,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: _buildTextFormField(
+                          child: CustomTextFormField(
                             controller: _destinatarioApellidoController,
                             label: 'Apellido',
                           ),
@@ -574,7 +586,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 isMobile
                     ? Column(
                       children: [
-                        _buildTextFormField(
+                        CustomTextFormField(
                           controller: _destinatarioTelefonoController,
                           label: 'Teléfono*',
                           hint: 'Ej: 04245555555',
@@ -584,7 +596,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                                   value!.isEmpty ? 'Campo requerido' : null,
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFormField(
+                        CustomTextFormField(
                           controller: _destinatarioEmailController,
                           label: 'Correo',
                           hint: 'Ej: correo@gmail.com',
@@ -595,7 +607,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     : Row(
                       children: [
                         Expanded(
-                          child: _buildTextFormField(
+                          child: CustomTextFormField(
                             controller: _destinatarioTelefonoController,
                             label: 'Teléfono*',
                             hint: 'Ej: 04245555555',
@@ -610,7 +622,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildTextFormField(
+                              CustomTextFormField(
                                 controller: _destinatarioEmailController,
                                 label: 'Correo',
                                 hint: 'Ej: correo@gmail.com',
@@ -669,7 +681,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
 
                 // Dirección (solo si NO es entrega en agencia)
                 if (_tipoEntrega != 0) ...[
-                  _buildTextFormField(
+                  CustomTextFormField(
                     controller: _destinatarioDireccionController,
                     label: 'Dirección*',
                     validator:
@@ -698,7 +710,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildTextFormField(
+                      child: CustomTextFormField(
                         controller: _destinatarioContenidoController,
                         label: 'Declaración de Contenido*',
                         validator:
@@ -727,7 +739,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                 if (_resguardo)
                   Column(
                     children: [
-                      _buildTextFormField(
+                      CustomTextFormField(
                         controller: _valorDeclaradoController,
                         label: 'Valor Declarado (Bs.)*',
                         hint: 'Ingrese el valor del artículo a asegurar',
@@ -865,7 +877,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
     );
   }
 
-  Widget _buildTextFormField({
+  Widget CustomTextFormField({
     required TextEditingController controller,
     required String label,
     String? hint,
@@ -899,174 +911,6 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-    );
-  }
-
-  Widget _buildDropdownField({
-    required String? value,
-    required String hint,
-    required List<String> items,
-    required void Function(String?) onChanged,
-  }) {
-    return DropdownButtonFormField<String>(
-      value: value,
-      isExpanded: true,
-      menuMaxHeight: MediaQuery.of(context).size.height * 0.5,
-      decoration: InputDecoration(
-        labelText: hint,
-        border: const OutlineInputBorder(
-          borderSide: BorderSide(color: Color(0xFF413D60)),
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderSide: BorderSide(color: Color(0xFF413D60)),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderSide: BorderSide(color: Color(0xFF413D60), width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 15,
-          vertical: 12,
-        ),
-        labelStyle: TextStyle(color: Colors.grey[700]),
-      ),
-      dropdownColor: Colors.white,
-      style: const TextStyle(color: Color(0xFF413D60)),
-      items:
-          items.map((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(
-                value,
-                overflow: TextOverflow.visible,
-                softWrap: true,
-              ),
-            );
-          }).toList(),
-      onChanged: onChanged,
-      validator: (value) => value == null ? 'Campo requerido' : null,
-    );
-  }
-
-  Widget _buildTipoEntrega() {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Tipo de entrega',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Si el ancho es menor a 500, apila en columna
-                if (constraints.maxWidth < 500) {
-                  return Column(
-                    children: [
-                      RadioListTile(
-                        value: 0,
-                        groupValue: _tipoEntrega,
-                        onChanged: (val) {
-                          setState(() {
-                            _tipoEntrega = val as int;
-                            // Limpiar campos de ubicación si se cambia a agencia
-                            _selectedEstado = null;
-                            _selectedMunicipio = null;
-                            _parroquiaController.clear();
-                            _destinatarioDireccionController.clear();
-                            print(
-                              'Cambiado a Entrega en Agencia: $_tipoEntrega',
-                            );
-                          });
-                        },
-                        title: const Text('Entrega en Agencia'),
-                        activeColor: const Color(0xFF413D60),
-                      ),
-                      RadioListTile(
-                        value: 1,
-                        groupValue: _tipoEntrega,
-                        onChanged: (val) {
-                          setState(() {
-                            _tipoEntrega = val as int;
-                            // Limpiar agencia seleccionada si se cambia a domicilio
-                            _selectedAgencia = null;
-                            print(
-                              'Cambiado a Entrega en Domicilio: $_tipoEntrega',
-                            );
-                          });
-                        },
-                        title: const Text('Entrega en Domicilio'),
-                        activeColor: const Color(0xFF413D60),
-                      ),
-                    ],
-                  );
-                } else {
-                  return Row(
-                    children: [
-                      Flexible(
-                        child: RadioListTile(
-                          value: 0,
-                          groupValue: _tipoEntrega,
-                          onChanged: (val) {
-                            setState(() {
-                              _tipoEntrega = val as int;
-                              // Limpiar campos de ubicación si se cambia a agencia
-                              _selectedEstado = null;
-                              _selectedMunicipio = null;
-                              _parroquiaController.clear();
-                              _destinatarioDireccionController.clear();
-                              print(
-                                'Cambiado a Entrega en Agencia: $_tipoEntrega',
-                              );
-                            });
-                          },
-                          title: const Text('Entrega en Agencia'),
-                          activeColor: const Color(0xFF413D60),
-                        ),
-                      ),
-                      Flexible(
-                        child: RadioListTile(
-                          value: 1,
-                          groupValue: _tipoEntrega,
-                          onChanged: (val) {
-                            setState(() {
-                              _tipoEntrega = val as int;
-                              // Limpiar agencia seleccionada si se cambia a domicilio
-                              _selectedAgencia = null;
-                              print(
-                                'Cambiado a Entrega en Domicilio: $_tipoEntrega',
-                              );
-                            });
-                          },
-                          title: const Text('Entrega en Domicilio'),
-                          activeColor: const Color(0xFF413D60),
-                        ),
-                      ),
-                      Flexible(
-                        child: RadioListTile(
-                          value: 2,
-                          groupValue: _tipoEntrega,
-                          onChanged: (val) {
-                            setState(() {
-                              _tipoEntrega = val as int;
-                              // Limpiar agencia seleccionada si se cambia a plataforma
-                              _selectedAgencia = null;
-                            });
-                          },
-                          title: const Text('Entrega en Agencia Plataforma'),
-                          activeColor: const Color(0xFF413D60),
-                        ),
-                      ),
-                    ],
-                  );
-                }
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1137,7 +981,7 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
           ),
         if (_selectedMunicipio != null) ...[
           const SizedBox(height: 15),
-          _buildTextFormField(
+          CustomTextFormField(
             controller: _parroquiaController,
             label: 'Parroquia*',
             hint: 'Escriba la parroquia',
