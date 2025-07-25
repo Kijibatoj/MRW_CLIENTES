@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/utils/auth_utils.dart';
 
 class VenezuelanIdCapturePage extends StatefulWidget {
   const VenezuelanIdCapturePage({super.key});
@@ -385,29 +386,78 @@ class _VenezuelanIdCapturePageState extends State<VenezuelanIdCapturePage> {
                 child: const Text('Escanear Otra'),
               ),
               TextButton(
-                onPressed: () {
+                onPressed: () async {
                   Navigator.of(context).pop();
-                  // Verificar si viene del registro para continuar con OTP
+
+                  // MEJORADO: Manejo más robusto del flujo de navegación
+                  try {
+                    final args =
+                        ModalRoute.of(context)?.settings.arguments
+                            as Map<String, dynamic>?;
+                    print('🔍 _showSuccessDialog: args = $args');
+
+                    // Verificar si viene del registro
+                    if (args != null && args['fromRegistration'] == true) {
+                      print(
+                        '✅ _showSuccessDialog: Viene del registro, continuar con OTP',
+                      );
+                      // Viene del registro: continuar con verificación OTP
+                      Navigator.of(context).pushReplacementNamed(
+                        '/otpVerification',
+                        arguments: {
+                          'email': args['email'] ?? '',
+                          'userName': args['userName'] ?? '',
+                        },
+                      );
+                    } else {
+                      print(
+                        '✅ _showSuccessDialog: No viene del registro, verificar estado del usuario',
+                      );
+                      // No viene del registro: verificar si el usuario está autenticado
+                      final isAuthenticated =
+                          await AuthUtils.isUserAuthenticated();
+                      final userData = await AuthUtils.getUserData();
+
+                      if (isAuthenticated && userData != null) {
+                        // Usuario ya autenticado: ir al home
+                        print(
+                          '✅ _showSuccessDialog: Usuario autenticado, ir al home',
+                        );
+                        Navigator.of(context).pushReplacementNamed('/home');
+                      } else {
+                        // Usuario no autenticado: ir al login para que pueda autenticarse
+                        print(
+                          '✅ _showSuccessDialog: Usuario no autenticado, ir al login',
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Cédula capturada exitosamente. Ahora puedes iniciar sesión.',
+                            ),
+                            backgroundColor: Colors.green,
+                            duration: Duration(seconds: 3),
+                          ),
+                        );
+                        Navigator.of(context).pushReplacementNamed('/login');
+                      }
+                    }
+                  } catch (e) {
+                    print('❌ _showSuccessDialog: Error en navegación: $e');
+                    // Fallback seguro: ir al login
+                    Navigator.of(context).pushReplacementNamed('/login');
+                  }
+                },
+                child: Text(() {
+                  // MEJORADO: Determinar texto del botón dinámicamente
                   final args =
                       ModalRoute.of(context)?.settings.arguments
                           as Map<String, dynamic>?;
                   if (args != null && args['fromRegistration'] == true) {
-                    Navigator.of(context).pushReplacementNamed(
-                      '/otpVerification',
-                      arguments: {
-                        'email': args['email'],
-                        'userName': args['userName'],
-                      },
-                    );
+                    return 'Continuar con Verificación';
                   } else {
-                    Navigator.of(context).pushReplacementNamed('/register');
+                    return 'Continuar';
                   }
-                },
-                child: Text(
-                  ModalRoute.of(context)?.settings.arguments != null
-                      ? 'Continuar con Verificación'
-                      : 'Continuar al Registro',
-                ),
+                }()),
               ),
             ],
           ),

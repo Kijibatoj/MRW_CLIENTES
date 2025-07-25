@@ -229,4 +229,168 @@ class AuthUtils {
     print('🔍 OnboardingSeen: ${prefs.getBool(_keyOnboardingSeen)}');
     print('🔍 AuthUtils.debugAllStoredData: === FIN DATOS ===');
   }
+
+  /// NUEVOS MÉTODOS PARA MEJOR DETECCIÓN DE ESTADO DE USUARIO
+
+  /// Determina si el usuario es completamente nuevo (nunca ha usado la app)
+  static Future<bool> isCompletelyNewUser() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Verificar si tiene algún dato básico guardado
+    final hasEmail =
+        prefs.getString(_keyUserEmail) != null &&
+        prefs.getString(_keyUserEmail)!.isNotEmpty;
+    final hasUserData = prefs.getString(_keyUserData) != null;
+    final hasToken = prefs.getString(_keyToken) != null;
+    final hasName =
+        prefs.getString(_keyUserName) != null &&
+        prefs.getString(_keyUserName)!.isNotEmpty;
+
+    final isNew = !hasEmail && !hasUserData && !hasToken && !hasName;
+
+    print(
+      '🔍 AuthUtils.isCompletelyNewUser: Email=$hasEmail, UserData=$hasUserData, Token=$hasToken, Name=$hasName → Result=$isNew',
+    );
+    return isNew;
+  }
+
+  /// Determina si el usuario tiene registro parcial (empezó registro pero no completó)
+  static Future<bool> hasPartialRegistration() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Tiene algunos datos pero no está completamente autenticado
+    final hasEmail =
+        prefs.getString(_keyUserEmail) != null &&
+        prefs.getString(_keyUserEmail)!.isNotEmpty;
+    final hasName =
+        prefs.getString(_keyUserName) != null &&
+        prefs.getString(_keyUserName)!.isNotEmpty;
+    final hasToken = prefs.getString(_keyToken) != null;
+
+    final isPartial = (hasEmail || hasName) && !hasToken;
+
+    print(
+      '🔍 AuthUtils.hasPartialRegistration: Email=$hasEmail, Name=$hasName, Token=$hasToken → Result=$isPartial',
+    );
+    return isPartial;
+  }
+
+  /// Verifica si el usuario necesita validar su cédula
+  static Future<bool> needsCedulaValidation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Buscar imágenes de cédula guardadas
+      final keys =
+          prefs
+              .getKeys()
+              .where((key) => key.startsWith('cedula_image_'))
+              .toList();
+      final hasCedulaImages = keys.isNotEmpty;
+
+      // Si no tiene imágenes de cédula, necesita validación
+      if (!hasCedulaImages) {
+        print(
+          '🔍 AuthUtils.needsCedulaValidation: No tiene imágenes de cédula → true',
+        );
+        return true;
+      }
+
+      // Verificar si las imágenes son recientes (últimas 30 días)
+      final now = DateTime.now();
+      bool hasRecentImages = false;
+
+      for (final key in keys) {
+        try {
+          final timestamp = key.replaceFirst('cedula_image_', '');
+          final imageDate = DateTime.parse(timestamp);
+          final daysDifference = now.difference(imageDate).inDays;
+
+          if (daysDifference <= 30) {
+            hasRecentImages = true;
+            break;
+          }
+        } catch (e) {
+          // Si hay error parseando fecha, considerar como imagen antigua
+          continue;
+        }
+      }
+
+      final needsValidation = !hasRecentImages;
+      print(
+        '🔍 AuthUtils.needsCedulaValidation: Tiene imágenes recientes=$hasRecentImages → Result=$needsValidation',
+      );
+      return needsValidation;
+    } catch (e) {
+      print(
+        '🔍 AuthUtils.needsCedulaValidation: Error=$e → true (por seguridad)',
+      );
+      return true;
+    }
+  }
+
+  /// Obtiene el estado general del usuario para decisiones de routing
+  static Future<UserFlowState> getUserFlowState() async {
+    final isCompletelyNew = await isCompletelyNewUser();
+    final hasPartial = await hasPartialRegistration();
+    final isAuthenticated = await isUserAuthenticated();
+    final needsCedula = await needsCedulaValidation();
+
+    if (isCompletelyNew) {
+      return UserFlowState.completelyNew;
+    } else if (hasPartial) {
+      return UserFlowState.partialRegistration;
+    } else if (isAuthenticated && !needsCedula) {
+      return UserFlowState.fullyRegistered;
+    } else if (isAuthenticated && needsCedula) {
+      return UserFlowState.needsCedulaValidation;
+    } else {
+      return UserFlowState.existingNeedLogin;
+    }
+  }
+
+  /// Ruta recomendada basada en el estado del usuario
+  static Future<String> getRecommendedRoute() async {
+    final state = await getUserFlowState();
+
+    switch (state) {
+      case UserFlowState.completelyNew:
+        return '/register';
+      case UserFlowState.partialRegistration:
+        return '/register';
+      case UserFlowState.needsCedulaValidation:
+        return '/id-instructions';
+      case UserFlowState.fullyRegistered:
+        return '/home';
+      case UserFlowState.existingNeedLogin:
+        return '/login';
+    }
+  }
+
+  /// Mensaje explicativo para el usuario según su estado
+  static Future<String> getUserStateMessage() async {
+    final state = await getUserFlowState();
+
+    switch (state) {
+      case UserFlowState.completelyNew:
+        return 'Bienvenido a MRW. Completa tu registro para comenzar.';
+      case UserFlowState.partialRegistration:
+        return 'Completa tu registro para acceder a todas las funciones.';
+      case UserFlowState.needsCedulaValidation:
+        return 'Valida tu cédula para completar tu verificación de identidad.';
+      case UserFlowState.fullyRegistered:
+        return 'Bienvenido de vuelta. Todo está listo.';
+      case UserFlowState.existingNeedLogin:
+        return 'Inicia sesión para acceder a tu cuenta.';
+    }
+  }
+}
+
+/// Estados posibles del flujo de usuario
+enum UserFlowState {
+  completelyNew, // Usuario completamente nuevo
+  partialRegistration, // Registro parcial, necesita completar
+  needsCedulaValidation, // Necesita validar cédula
+  fullyRegistered, // Completamente registrado y autenticado
+  existingNeedLogin, // Usuario existente que necesita hacer login
 }

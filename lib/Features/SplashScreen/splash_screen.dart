@@ -4,6 +4,8 @@ import '../../core/utils/responsive_utils.dart';
 import '../../core/utils/auth_utils.dart';
 import 'onboarding_data.dart';
 import '../Onboarding/login_page.dart';
+import '../Onboarding/register_page.dart';
+import '../../core/utils/alert_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -43,13 +45,53 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _skipToLogin() async {
     try {
-      // Verificar estado antes de marcar
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginPage()),
+      // LÓGICA MEJORADA: Usar los nuevos métodos de AuthUtils para mejor detección
+      final userState = await AuthUtils.getUserFlowState();
+      final recommendedRoute = await AuthUtils.getRecommendedRoute();
+      final stateMessage = await AuthUtils.getUserStateMessage();
+
+      print('🔍 _skipToLogin: Estado del usuario: $userState');
+      print('🔍 _skipToLogin: Ruta recomendada: $recommendedRoute');
+      print('🔍 _skipToLogin: Mensaje: $stateMessage');
+
+      // Mostrar mensaje informativo al usuario
+      AlertService.showInfo(
+        context,
+        title: 'Información',
+        message: stateMessage,
+        duration: const Duration(seconds: 3),
       );
-      print('✅ Direct navigation to LoginPage successful');
+
+      // Esperar un poco para que el usuario lea el mensaje
+      await Future.delayed(const Duration(seconds: 1));
+
+      if (mounted) {
+        // Navegar según el estado detectado
+        if (recommendedRoute == '/register') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const RegisterPage()),
+          );
+        } else if (recommendedRoute == '/id-instructions') {
+          Navigator.of(context).pushReplacementNamed('/idInstructions');
+        } else if (recommendedRoute == '/home') {
+          Navigator.of(context).pushReplacementNamed('/home');
+        } else {
+          // '/login' u otros casos
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const LoginPage()),
+          );
+        }
+      }
+
+      print('✅ _skipToLogin: Navegación exitosa a $recommendedRoute');
     } catch (e) {
-      print('❌ Navigation error: $e');
+      print('❌ _skipToLogin: Error en navegación: $e');
+      // En caso de error, ir al login como fallback
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+        );
+      }
     }
   }
 
