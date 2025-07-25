@@ -707,8 +707,21 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     ),
                 const SizedBox(height: 16),
 
-                // Debug print
-                // print('Tipo de entrega actual: $_tipoEntrega');
+                // Selector de agencia (solo si tipo de entrega es agencia)
+                if (_tipoEntrega == 0) ...[
+                  AgenciaSelector(
+                    selectedAgencia: _selectedAgencia,
+                    onAgenciaSelected: (agencia) {
+                      setState(() {
+                        _selectedAgencia = agencia;
+                      });
+                    },
+                    label: 'Agencia de Entrega*',
+                    hint: 'Buscar agencia por código, nombre o estado',
+                    required: true,
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // Selectores de ubicación (solo si NO es entrega en agencia)
                 if (_tipoEntrega != 0) ...[
@@ -718,81 +731,85 @@ class _ConsolidacionEnvioScreenState extends State<ConsolidacionEnvioScreen> {
                     onTapEstado: () => _showLocationSelector('estado'),
                     onTapMunicipio: () => _showLocationSelector('municipio'),
                   ),
-                  // Selector de agencia (solo si tipo de entrega es agencia)
-                  if (_tipoEntrega == 0) ...[
-                    AgenciaSelector(
-                      selectedAgencia: _selectedAgencia,
-                      onAgenciaSelected: (agencia) {
-                        setState(() {
-                          _selectedAgencia = agencia;
-                        });
-                      },
-                      label: 'Agencia de Entrega*',
-                      hint: 'Buscar agencia por código, nombre o estado',
-                      required: true,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  const SizedBox(height: 16),
 
-                  // Contenido y resguardo
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextFormField(
-                          controller: _destinatarioContenidoController,
-                          label: 'Declaración de Contenido*',
-                          validator:
-                              (value) =>
-                                  value!.isEmpty ? 'Campo requerido' : null,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Column(
-                        children: [
-                          Checkbox(
-                            value: _resguardo,
-                            onChanged:
-                                (val) =>
-                                    setState(() => _resguardo = val ?? false),
-                            activeColor: const Color(0xFF413D60),
-                          ),
-                          const Text('Resguardo'),
-                        ],
-                      ),
-                    ],
+                  // Campo de parroquia manual (solo para entrega en domicilio)
+                  CustomTextFormField(
+                    controller: _parroquiaController,
+                    label: 'Parroquia*',
+                    hint: 'Ingrese la parroquia',
+                    validator:
+                        (value) => value!.isEmpty ? 'Campo requerido' : null,
                   ),
                   const SizedBox(height: 16),
 
-                  // Campo de valor declarado (solo si se selecciona resguardo)
-                  if (_resguardo)
+                  // Campo de dirección detallada (solo para entrega en domicilio)
+                  CustomTextFormField(
+                    controller: _destinatarioDireccionController,
+                    label: 'Dirección Detallada*',
+                    hint: 'Calle, casa, edificio, punto de referencia...',
+                    maxLines: 3,
+                    validator:
+                        (value) => value!.isEmpty ? 'Campo requerido' : null,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Contenido y resguardo
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomTextFormField(
+                        controller: _destinatarioContenidoController,
+                        label: 'Declaración de Contenido*',
+                        validator:
+                            (value) =>
+                                value!.isEmpty ? 'Campo requerido' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
                     Column(
                       children: [
-                        CustomTextFormField(
-                          controller: _valorDeclaradoController,
-                          label: 'Valor Declarado (Bs.)*',
-                          hint: 'Ingrese el valor del artículo a asegurar',
-                          keyboardType: TextInputType.number,
-                          validator: (value) {
-                            if (_resguardo &&
-                                (value == null || value.isEmpty)) {
-                              return 'El valor declarado es obligatorio para resguardo';
-                            }
-                            if (_resguardo &&
-                                value != null &&
-                                value.isNotEmpty) {
-                              final numValue = double.tryParse(value);
-                              if (numValue == null || numValue <= 0) {
-                                return 'Ingrese un valor válido mayor a 0';
-                              }
-                            }
-                            return null;
-                          },
+                        Checkbox(
+                          value: _resguardo,
+                          onChanged:
+                              (val) =>
+                                  setState(() => _resguardo = val ?? false),
+                          activeColor: const Color(0xFF413D60),
                         ),
-                        const SizedBox(height: 16),
+                        const Text('Resguardo'),
                       ],
                     ),
-                  const SizedBox(height: 4),
-                ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Campo de valor declarado (solo si se selecciona resguardo)
+                if (_resguardo)
+                  Column(
+                    children: [
+                      CustomTextFormField(
+                        controller: _valorDeclaradoController,
+                        label: 'Valor Declarado (Bs.)*',
+                        hint: 'Ingrese el valor del artículo a asegurar',
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (_resguardo && (value == null || value.isEmpty)) {
+                            return 'El valor declarado es obligatorio para resguardo';
+                          }
+                          if (_resguardo && value != null && value.isNotEmpty) {
+                            final numValue = double.tryParse(value);
+                            if (numValue == null || numValue <= 0) {
+                              return 'Ingrese un valor válido mayor a 0';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                const SizedBox(height: 4),
               ],
             );
           },
